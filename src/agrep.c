@@ -532,7 +532,7 @@ main(int argc, char **argv)
 	  if (regexp == NULL)
 	    {
 	      fprintf(stderr, "%s: %s\n", program_name, _("Out of memory"));
-	      return 2;
+	      exit(2);
 	    }
 	  break;
 	case 'h':
@@ -667,7 +667,7 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
 
   /* Fail immediately if max_count is 0. */
   if (max_count == 0)
-    return EXIT_FAILURE;
+    exit(1);
 
   if (color_option)
     {
@@ -685,7 +685,7 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
       if (regexp == NULL)
 	{
 	  fprintf(stderr, "%s: %s\n", program_name, _("Out of memory"));
-	  return 2;
+	  exit(2);
 	}
     }
 
@@ -717,7 +717,7 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
       if (new_re == NULL)
 	{
 	  fprintf(stderr, "%s: %s\n", program_name, _("Out of memory"));
-	  return 2;
+	  exit(2);
 	}
 
       next_pos = regexp;
@@ -756,7 +756,7 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
       if (new_re == NULL)
 	{
 	  fprintf(stderr, "%s: %s\n", program_name, _("Out of memory"));
-	  return 2;
+	  exit(2);
 	}
       strcpy(new_re, "\\<(");
       strcpy(new_re + 3, regexp);
@@ -773,7 +773,7 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
       tre_regerror(errcode, &preg, errbuf, sizeof(errbuf));
       fprintf(stderr, "%s: %s: %s\n", program_name,
 	      _("Error in search pattern"), errbuf);
-      return 2;
+      exit(2);
     }
   free(regexp);
 
@@ -785,14 +785,14 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
       tre_regerror(errcode, &delim, errbuf, sizeof(errbuf));
       fprintf(stderr, "%s: %s: %s\n", program_name,
 	      _("Error in record delimiter pattern"), errbuf);
-      return 2;
+      exit(2);
     }
 
   if (tre_regexec(&delim, "", 0, NULL, 0) == REG_OK)
     {
       fprintf(stderr, "%s: %s\n", program_name,
 	      _("Record delimiter pattern must not match an empty string"));
-      return 2;
+      exit(2);
     }
 
   /* The rest of the arguments are file(s) to match. */
@@ -828,7 +828,7 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
 
       /* If there were no matches, bail out now. */
       if (best_cost == INT_MAX)
-	return 1;
+	exit(1);
 
       /* Otherwise, rescan the files with max_cost set to the cost
 	 of the best match found previously, this time outputting
@@ -846,5 +846,5 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
 	tre_agrep_handle_file(argv[optind++]);
     }
 
-  return have_matches == 0;
+  exit(have_matches == 0);
 }
