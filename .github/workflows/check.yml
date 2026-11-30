@@ -10,6 +10,7 @@ jobs:
     - name: Prepare
       run: |
         sudo sed -i -e '/en_US/s/^# *//' /etc/locale.gen
+        sudo sed -i -e '/ja_JP/s/^# *//' /etc/locale.gen
         sudo locale-gen
         sudo update-locale LANG=en_US.UTF-8
         sudo apt-get update
@@ -40,6 +41,7 @@ jobs:
     - name: Prepare
       run: |
         sudo sed -i -e '/en_US/s/^# *//' /etc/locale.gen
+        sudo sed -i -e '/ja_JP/s/^# *//' /etc/locale.gen
         sudo locale-gen
         sudo update-locale LANG=en_US.UTF-8
         sudo apt-get update
