@@ -528,7 +528,12 @@ main(int argc, char **argv)
 	  break;
 	case 'e':
 	  /* Regexp to use. */
-	  regexp = optarg;
+	  regexp = strdup(optarg);
+	  if (regexp == NULL)
+	    {
+	      fprintf(stderr, "%s: %s\n", program_name, _("Out of memory"));
+	      return 2;
+	    }
 	  break;
 	case 'h':
 	  /* Don't prefix filename on output if there are multiple files. */
@@ -676,7 +681,12 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
     {
       if (optind >= argc)
 	tre_agrep_usage(2);
-      regexp = argv[optind++];
+      regexp = strdup(argv[optind++]);
+      if (regexp == NULL)
+	{
+	  fprintf(stderr, "%s: %s\n", program_name, _("Out of memory"));
+	  return 2;
+	}
     }
 
   /* If -k is specified, make the regexp literal.  This uses
@@ -704,7 +714,7 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
 
       len = strlen(regexp);
       new_re = malloc(len + 5 + n * 7);
-      if (!new_re)
+      if (new_re == NULL)
 	{
 	  fprintf(stderr, "%s: %s\n", program_name, _("Out of memory"));
 	  return 2;
@@ -733,6 +743,7 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
 	    }
 	}
       strcpy(new_re_end, "\\E");
+      free(regexp);
       regexp = new_re;
     }
 
@@ -740,17 +751,18 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
      assertions to the regexp before compiling. */
   if (word_regexp)
     {
-      char *tmp = regexp;
-      int len = strlen(tmp);
-      regexp = malloc(len + 7);
-      if (regexp == NULL)
+      int len = strlen(regexp);
+      char *new_re = malloc(len + 7);
+      if (new_re == NULL)
 	{
 	  fprintf(stderr, "%s: %s\n", program_name, _("Out of memory"));
 	  return 2;
 	}
-      strcpy(regexp, "\\<(");
-      strcpy(regexp + 3, tmp);
-      strcpy(regexp + len + 3, ")\\>");
+      strcpy(new_re, "\\<(");
+      strcpy(new_re + 3, regexp);
+      strcpy(new_re + len + 3, ")\\>");
+      free(regexp);
+      regexp = new_re;
     }
 
   /* Compile the pattern. */
@@ -759,19 +771,20 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
     {
       char errbuf[256];
       tre_regerror(errcode, &preg, errbuf, sizeof(errbuf));
-      fprintf(stderr, "%s: %s: %s\n",
-	      program_name, _("Error in search pattern"), errbuf);
+      fprintf(stderr, "%s: %s: %s\n", program_name,
+	      _("Error in search pattern"), errbuf);
       return 2;
     }
+  free(regexp);
 
   /* Compile the record delimiter pattern. */
   errcode = tre_regcomp(&delim, delim_regexp, REG_EXTENDED | REG_NEWLINE);
   if (errcode)
     {
       char errbuf[256];
-      tre_regerror(errcode, &preg, errbuf, sizeof(errbuf));
-      fprintf(stderr, "%s: %s: %s\n",
-	      program_name, _("Error in record delimiter pattern"), errbuf);
+      tre_regerror(errcode, &delim, errbuf, sizeof(errbuf));
+      fprintf(stderr, "%s: %s: %s\n", program_name,
+	      _("Error in record delimiter pattern"), errbuf);
       return 2;
     }
 
