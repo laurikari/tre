@@ -528,7 +528,12 @@ main(int argc, char **argv)
 	  break;
 	case 'e':
 	  /* Regexp to use. */
-	  regexp = optarg;
+	  regexp = strdup(optarg);
+	  if (regexp == NULL)
+	    {
+	      fprintf(stderr, "%s: %s\n", program_name, _("Out of memory"));
+	      exit(2);
+	    }
 	  break;
 	case 'h':
 	  /* Don't prefix filename on output if there are multiple files. */
@@ -662,7 +667,7 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
 
   /* Fail immediately if max_count is 0. */
   if (max_count == 0)
-    return EXIT_FAILURE;
+    exit(1);
 
   if (color_option)
     {
@@ -676,7 +681,12 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
     {
       if (optind >= argc)
 	tre_agrep_usage(2);
-      regexp = argv[optind++];
+      regexp = strdup(argv[optind++]);
+      if (regexp == NULL)
+	{
+	  fprintf(stderr, "%s: %s\n", program_name, _("Out of memory"));
+	  exit(2);
+	}
     }
 
   /* If -k is specified, make the regexp literal.  This uses
@@ -704,10 +714,10 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
 
       len = strlen(regexp);
       new_re = malloc(len + 5 + n * 7);
-      if (!new_re)
+      if (new_re == NULL)
 	{
 	  fprintf(stderr, "%s: %s\n", program_name, _("Out of memory"));
-	  return 2;
+	  exit(2);
 	}
 
       next_pos = regexp;
@@ -733,6 +743,7 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
 	    }
 	}
       strcpy(new_re_end, "\\E");
+      free(regexp);
       regexp = new_re;
     }
 
@@ -740,17 +751,18 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
      assertions to the regexp before compiling. */
   if (word_regexp)
     {
-      char *tmp = regexp;
-      int len = strlen(tmp);
-      regexp = malloc(len + 7);
-      if (regexp == NULL)
+      int len = strlen(regexp);
+      char *new_re = malloc(len + 7);
+      if (new_re == NULL)
 	{
 	  fprintf(stderr, "%s: %s\n", program_name, _("Out of memory"));
-	  return 2;
+	  exit(2);
 	}
-      strcpy(regexp, "\\<(");
-      strcpy(regexp + 3, tmp);
-      strcpy(regexp + len + 3, ")\\>");
+      strcpy(new_re, "\\<(");
+      strcpy(new_re + 3, regexp);
+      strcpy(new_re + len + 3, ")\\>");
+      free(regexp);
+      regexp = new_re;
     }
 
   /* Compile the pattern. */
@@ -759,27 +771,28 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
     {
       char errbuf[256];
       tre_regerror(errcode, &preg, errbuf, sizeof(errbuf));
-      fprintf(stderr, "%s: %s: %s\n",
-	      program_name, _("Error in search pattern"), errbuf);
-      return 2;
+      fprintf(stderr, "%s: %s: %s\n", program_name,
+	      _("Error in search pattern"), errbuf);
+      exit(2);
     }
+  free(regexp);
 
   /* Compile the record delimiter pattern. */
   errcode = tre_regcomp(&delim, delim_regexp, REG_EXTENDED | REG_NEWLINE);
   if (errcode)
     {
       char errbuf[256];
-      tre_regerror(errcode, &preg, errbuf, sizeof(errbuf));
-      fprintf(stderr, "%s: %s: %s\n",
-	      program_name, _("Error in record delimiter pattern"), errbuf);
-      return 2;
+      tre_regerror(errcode, &delim, errbuf, sizeof(errbuf));
+      fprintf(stderr, "%s: %s: %s\n", program_name,
+	      _("Error in record delimiter pattern"), errbuf);
+      exit(2);
     }
 
   if (tre_regexec(&delim, "", 0, NULL, 0) == REG_OK)
     {
       fprintf(stderr, "%s: %s\n", program_name,
 	      _("Record delimiter pattern must not match an empty string"));
-      return 2;
+      exit(2);
     }
 
   /* The rest of the arguments are file(s) to match. */
@@ -815,7 +828,7 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
 
       /* If there were no matches, bail out now. */
       if (best_cost == INT_MAX)
-	return 1;
+	exit(1);
 
       /* Otherwise, rescan the files with max_cost set to the cost
 	 of the best match found previously, this time outputting
@@ -833,5 +846,5 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
 	tre_agrep_handle_file(argv[optind++]);
     }
 
-  return have_matches == 0;
+  exit(have_matches == 0);
 }

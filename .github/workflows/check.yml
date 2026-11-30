@@ -3,6 +3,37 @@ name: Build and run tests
 on: [ push, pull_request, workflow_dispatch ]
 
 jobs:
+  sanitize:
+    name: ASAN+UBSAN
+    runs-on: ubuntu-latest
+    steps:
+    - name: Prepare
+      run: |
+        sudo sed -i -e '/en_US/s/^# *//' /etc/locale.gen
+        sudo sed -i -e '/ja_JP/s/^# *//' /etc/locale.gen
+        sudo locale-gen
+        sudo update-locale LANG=en_US.UTF-8
+        sudo apt-get update
+        sudo apt-get install -y autoconf automake autopoint gettext libtool
+        sudo apt-get install -y clang
+    - name: Check out
+      uses: actions/checkout@v7
+    - name: Configure
+      run: |
+        ./utils/autogen.sh
+        ./configure --enable-debug CC=clang CFLAGS="-fsanitize=address,undefined -g"
+    - name: Build
+      run: make
+    - name: Test
+      run: |
+        ulimit -s unlimited
+        make check
+    - name: Upload logs
+      if: ${{ failure() }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: tre-sanitize-logs
+        path: ./**/*.log
   ubuntu:
     name: Ubuntu
     runs-on: ubuntu-latest
@@ -10,6 +41,7 @@ jobs:
     - name: Prepare
       run: |
         sudo sed -i -e '/en_US/s/^# *//' /etc/locale.gen
+        sudo sed -i -e '/ja_JP/s/^# *//' /etc/locale.gen
         sudo locale-gen
         sudo update-locale LANG=en_US.UTF-8
         sudo apt-get update
