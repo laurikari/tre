@@ -754,6 +754,10 @@ main(int argc, char **argv)
   /* Approximate matching and back referencing cannot be used together. */
   test_comp("(foo{~})\\1", REG_EXTENDED, REG_BADPAT);
 
+  /* Regression tests for buffer overruns in the bounds parser */
+  test_comp("{<", REG_EXTENDED, REG_BADBR);
+  test_comp("{< ", REG_EXTENDED, REG_BADBR);
+  test_comp("{<0", REG_EXTENDED, REG_EBRACE);
 #endif /* TRE_APPROX */
 
   /*
