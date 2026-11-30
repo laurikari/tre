@@ -648,6 +648,14 @@ main(int argc, char **argv)
   test_comp("^!pfast [0-9]{1,15} ([0-9]{1,3}\\.){3}[0-9]{1,3}[0-9]{1,5}$",
 	    REG_EXTENDED, 0);
 
+#ifdef REG_LITERAL
+  /* Regression test for missing bounds check in the REG_LITERAL case */
+  test_comp("", REG_LITERAL, 0);
+  test_exec("", 0, REG_OK, 0, 0, END);
+#endif
+  test_comp("**", 0, REG_BADRPT);
+  test_comp("**", REG_EXTENDED, REG_BADRPT);
+
 #if KNOWN_BUG
   /* Should these match or not? */
   test_comp("(a)*-\\1b", REG_EXTENDED, 0);

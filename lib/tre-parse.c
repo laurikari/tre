@@ -1640,22 +1640,21 @@ tre_parse(tre_parse_ctx_t *ctx)
 	      /* We are expecting an atom.  If the subexpression (or the whole
 		 regexp) ends here, we interpret it as an empty expression
 		 (which matches an empty string).  */
-	      if (
+	      if (ctx->re >= ctx->re_end || (
 #ifdef REG_LITERAL
-		  !(ctx->cflags & REG_LITERAL) &&
+		  (ctx->cflags & REG_LITERAL) ? 0 :
 #endif /* REG_LITERAL */
-		  (ctx->re >= ctx->re_end
-		   || *ctx->re == CHAR_STAR
-		   || (ctx->cflags & REG_EXTENDED
-		       && (*ctx->re == CHAR_PIPE
-			   || *ctx->re == CHAR_LBRACE
-			   || *ctx->re == CHAR_PLUS
-			   || *ctx->re == CHAR_QUESTIONMARK))
-		   /* Test for "\)" in BRE mode. */
-		   || (!(ctx->cflags & REG_EXTENDED)
-		       && ctx->re + 1 < ctx->re_end
-		       && *ctx->re == CHAR_BACKSLASH
-		       && *(ctx->re + 1) == CHAR_LBRACE)))
+		  (*ctx->re == CHAR_STAR ||
+		   ((ctx->cflags & REG_EXTENDED) ?
+		    (*ctx->re == CHAR_PIPE ||
+		     *ctx->re == CHAR_LBRACE ||
+		     *ctx->re == CHAR_PLUS ||
+		     *ctx->re == CHAR_QUESTIONMARK)
+		    :
+		    /* Test for "\{" in BRE mode. */
+		    (ctx->re + 1 < ctx->re_end &&
+		     *ctx->re == CHAR_BACKSLASH &&
+		     *(ctx->re + 1) == CHAR_LBRACE)))))
 		{
 		  DPRINT(("tre_parse:	    empty: '%.*" STRF "'\n",
 			  REST(ctx->re)));
