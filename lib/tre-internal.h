@@ -25,6 +25,7 @@
 
 #include "tre/tre.h"
 
+#define TRE_MAX_NAME	63
 #define TRE_MAX_RE	(1<<16)
 #define TRE_MAX_STRING	INT_MAX
 #define TRE_MAX_STACK	(1<<20)

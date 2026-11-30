@@ -1149,8 +1149,14 @@ main(int argc, char **argv)
   test_comp("[[:xdigit:]]+", REG_EXTENDED, 0);
   test_exec("-0123456789ABCDEFabcdef", 0, REG_OK, 1, 23, END);
   test_comp("[[:bogus-character-class-name:]", REG_EXTENDED, REG_ECTYPE);
-  test_comp("[[:\xff:", REG_EXTENDED, REG_ECTYPE);
+  test_comp("[[:\xff:", REG_EXTENDED, REG_EBRACK);
+  test_comp("[[:\xff:]", REG_EXTENDED, REG_ECTYPE);
 
+  /* Bugs in bracket expression parser. */
+  test_comp("[[:alpha:", REG_EXTENDED, REG_EBRACK);
+  test_comp("[[:alpha:x", REG_EXTENDED, REG_EBRACK);
+  test_comp("[[:alpha:x]", REG_EXTENDED, REG_EBRACK);
+  test_comp("[[:alpha:]", REG_EXTENDED, REG_EBRACK);
 
   /* Range expressions (assuming that the C locale is being used). */
   test_comp("[a-z]+", REG_EXTENDED, 0);
@@ -1949,6 +1955,12 @@ main(int argc, char **argv)
       test_exec("a", 0, REG_NOMATCH);
       test_comp("x(a)\\1", REG_EXTENDED, 0);
       test_exec("xa", 0, REG_NOMATCH);
+
+      /* Regression test for an off-by-one error in the character class
+	 name parser.  The class name consists of 32 two-byte characters,
+	 which completely fill the buffer with no room for a terminator.
+	 This should trip the address sanitizer. */
+      test_comp("[[:\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8\xc3\xb8:]]", REG_EXTENDED, REG_ECTYPE);
     }
   else
     {
