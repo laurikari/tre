@@ -655,21 +655,18 @@ tre_copy_ast(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *ast,
 	     int flags, int *pos_add, tre_tag_direction_t *tag_directions,
 	     tre_ast_node_t **copy, int *max_pos)
 {
-  reg_errcode_t status = REG_OK;
   size_t bottom = tre_stack_num_items(stack);
   int num_copied = 0;
   int first_tag = 1;
   tre_ast_node_t **result = copy;
   tre_copyast_symbol_t symbol;
 
-  STACK_PUSH(stack, voidptr, ast);
-  STACK_PUSH(stack, int, COPY_RECURSE);
+  STACK_PUSHR(stack, voidptr, ast);
+  STACK_PUSHR(stack, int, COPY_RECURSE);
 
-  while (status == REG_OK && tre_stack_num_items(stack) > bottom)
+  while (tre_stack_num_items(stack) > bottom)
     {
       tre_ast_node_t *node;
-      if (status != REG_OK)
-	break;
 
       symbol = (tre_copyast_symbol_t)tre_stack_pop_int(stack);
       switch (symbol)
@@ -709,10 +706,8 @@ tre_copy_ast(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *ast,
 		    first_tag = 0;
 		  }
 		*result = tre_ast_new_literal(mem, min, max);
-		if (*result == NULL) {
-		  status = REG_ESPACE;
-		  break;
-		}
+		if (*result == NULL)
+		  return REG_ESPACE;
 		if (!IS_SPECIAL(lit)) {
 		  ((tre_literal_t *)(*result)->obj)->u.class = lit->u.class;
 		  ((tre_literal_t *)(*result)->obj)->neg_classes = lit->neg_classes;
@@ -722,6 +717,8 @@ tre_copy_ast(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *ast,
 
 		if (pos > *max_pos)
 		  *max_pos = pos;
+		if (*max_pos >= TRE_MAX_POS)
+		  return REG_ESPACE;
 		break;
 	      }
 	    case UNION:
@@ -730,18 +727,15 @@ tre_copy_ast(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *ast,
 		tre_union_t *tmp;
 		*result = tre_ast_new_union(mem, uni->left, uni->right);
 		if (*result == NULL)
-		  {
-		    status = REG_ESPACE;
-		    break;
-		  }
+		    return REG_ESPACE;
 		tmp = (*result)->obj;
 		result = &tmp->left;
-		STACK_PUSHX(stack, voidptr, uni->right);
-		STACK_PUSHX(stack, int, COPY_RECURSE);
-		STACK_PUSHX(stack, voidptr, &tmp->right);
-		STACK_PUSHX(stack, int, COPY_SET_RESULT_PTR);
-		STACK_PUSHX(stack, voidptr, uni->left);
-		STACK_PUSHX(stack, int, COPY_RECURSE);
+		STACK_PUSHR(stack, voidptr, uni->right);
+		STACK_PUSHR(stack, int, COPY_RECURSE);
+		STACK_PUSHR(stack, voidptr, &tmp->right);
+		STACK_PUSHR(stack, int, COPY_SET_RESULT_PTR);
+		STACK_PUSHR(stack, voidptr, uni->left);
+		STACK_PUSHR(stack, int, COPY_RECURSE);
 		break;
 	      }
 	    case CATENATION:
@@ -750,35 +744,29 @@ tre_copy_ast(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *ast,
 		tre_catenation_t *tmp;
 		*result = tre_ast_new_catenation(mem, cat->left, cat->right);
 		if (*result == NULL)
-		  {
-		    status = REG_ESPACE;
-		    break;
-		  }
+		  return REG_ESPACE;
 		tmp = (*result)->obj;
 		tmp->left = NULL;
 		tmp->right = NULL;
 		result = &tmp->left;
 
-		STACK_PUSHX(stack, voidptr, cat->right);
-		STACK_PUSHX(stack, int, COPY_RECURSE);
-		STACK_PUSHX(stack, voidptr, &tmp->right);
-		STACK_PUSHX(stack, int, COPY_SET_RESULT_PTR);
-		STACK_PUSHX(stack, voidptr, cat->left);
-		STACK_PUSHX(stack, int, COPY_RECURSE);
+		STACK_PUSHR(stack, voidptr, cat->right);
+		STACK_PUSHR(stack, int, COPY_RECURSE);
+		STACK_PUSHR(stack, voidptr, &tmp->right);
+		STACK_PUSHR(stack, int, COPY_SET_RESULT_PTR);
+		STACK_PUSHR(stack, voidptr, cat->left);
+		STACK_PUSHR(stack, int, COPY_RECURSE);
 		break;
 	      }
 	    case ITERATION:
 	      {
 		tre_iteration_t *iter = node->obj;
-		STACK_PUSHX(stack, voidptr, iter->arg);
-		STACK_PUSHX(stack, int, COPY_RECURSE);
+		STACK_PUSHR(stack, voidptr, iter->arg);
+		STACK_PUSHR(stack, int, COPY_RECURSE);
 		*result = tre_ast_new_iter(mem, iter->arg, iter->min,
 					   iter->max, iter->minimal);
 		if (*result == NULL)
-		  {
-		    status = REG_ESPACE;
-		    break;
-		  }
+		  return REG_ESPACE;
 		iter = (*result)->obj;
 		result = &iter->arg;
 		break;
@@ -791,7 +779,7 @@ tre_copy_ast(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *ast,
 	}
     }
   *pos_add += num_copied;
-  return status;
+  return REG_OK;
 }
 
 typedef enum {
@@ -805,7 +793,7 @@ static reg_errcode_t
 tre_expand_ast(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *ast,
 	       tre_tag_direction_t *tag_directions, int *max_depth)
 {
-  reg_errcode_t status = REG_OK;
+  reg_errcode_t status;
   size_t bottom = tre_stack_num_items(stack);
   int pos_add = 0;
   int pos_add_total = 0;
@@ -822,13 +810,10 @@ tre_expand_ast(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *ast,
 
   STACK_PUSHR(stack, voidptr, ast);
   STACK_PUSHR(stack, int, EXPAND_RECURSE);
-  while (status == REG_OK && tre_stack_num_items(stack) > bottom)
+  while (tre_stack_num_items(stack) > bottom)
     {
       tre_ast_node_t *node;
       tre_expand_ast_symbol_t symbol;
-
-      if (status != REG_OK)
-	break;
 
       DPRINT(("pos_add %d\n", pos_add));
 
@@ -847,6 +832,8 @@ tre_expand_ast(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *ast,
 		    lit->position += pos_add;
 		    if (lit->position > max_pos)
 		      max_pos = lit->position;
+		    if (max_pos > TRE_MAX_POS)
+		      return REG_ESPACE;
 		  }
 		break;
 	      }
@@ -1034,7 +1021,7 @@ tre_expand_ast(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *ast,
   tre_ast_print(ast);
 #endif
 
-  return status;
+  return REG_OK;
 }
 
 static tre_pos_and_tags_t *
@@ -1335,6 +1322,8 @@ tre_compute_npfl(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *tree,
 		    /* Back references: nullable = false, firstpos = {i},
 		       lastpos = {i}. */
 		    node->nullable = 0;
+		    if (*nextpos == TRE_MAX_POS)
+		      return REG_ESPACE;
 		    lit->position = (*nextpos)++;
 		    node->firstpos = tre_set_one(mem, lit->position, 0,
 					     TRE_CHAR_MAX, 0, NULL, -1);
@@ -1363,6 +1352,8 @@ tre_compute_npfl(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *tree,
 		    /* Literal at position i: nullable = false, firstpos = {i},
 		       lastpos = {i}. */
 		    node->nullable = 0;
+		    if (*nextpos == TRE_MAX_POS)
+		      return REG_ESPACE;
 		    lit->position = (*nextpos)++;
 		    node->firstpos =
 		      tre_set_one(mem, lit->position, lit->code_min,
@@ -2008,6 +1999,10 @@ tre_compile(regex_t *preg, const tre_char_t *regex, size_t n, int cflags)
   for (i = 0; i < numpos; i++)
     {
       offs[i] = add;
+      /* Note that counts[i] cannot exceed TRE_MAX_POS which is orders of
+	 magnitude smaller than TRE_MAX_TRANS */
+      if (add >= TRE_MAX_TRANS - counts[i] - 1)
+	  ERROR_EXIT(REG_ESPACE);
       add += counts[i] + 1;
       counts[i] = 0;
     }
