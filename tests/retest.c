@@ -1653,6 +1653,23 @@ main(int argc, char **argv)
   test_exec("aabbb", 0, REG_NOMATCH);
   test_exec("aaabb", 0, REG_NOMATCH);
 
+  /* A repeat at the bottom of a catenation long enough that the stack
+     has to grow while tre_expand_ast() walks it.  If that resize fails
+     the compilation must fail too, or the allocation failure loop in
+     test_comp() ends up with a regexp whose repeat was never expanded.
+     REG_NOSUB keeps tre_add_tags() from growing the stack beforehand. */
+  {
+    char re[4 + 300 + 1] = "b{3}";
+    char str[3 + 300 + 1] = "bbb";
+
+    memset(re + 4, 'a', 300);
+    memset(str + 3, 'a', 300);
+
+    test_comp(re, REG_EXTENDED | REG_NOSUB, 0);
+    test_exec(str, 0, REG_OK, END);
+    test_exec(str + 2, 0, REG_NOMATCH);
+  }
+
   /* Test that different types of repetitions work correctly when used
      in the same regexp.  */
   test_comp("a{2}{2}xb+xc*xd?x", REG_EXTENDED, 0);
