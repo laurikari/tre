@@ -817,29 +817,29 @@ tre_expand_ast(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *ast,
 	    case UNION:
 	      {
 		tre_union_t *uni = node->obj;
-		STACK_PUSHX(stack, voidptr, uni->right);
-		STACK_PUSHX(stack, int, EXPAND_RECURSE);
-		STACK_PUSHX(stack, voidptr, uni->left);
-		STACK_PUSHX(stack, int, EXPAND_RECURSE);
+		STACK_PUSHR(stack, voidptr, uni->right);
+		STACK_PUSHR(stack, int, EXPAND_RECURSE);
+		STACK_PUSHR(stack, voidptr, uni->left);
+		STACK_PUSHR(stack, int, EXPAND_RECURSE);
 		break;
 	      }
 	    case CATENATION:
 	      {
 		tre_catenation_t *cat = node->obj;
-		STACK_PUSHX(stack, voidptr, cat->right);
-		STACK_PUSHX(stack, int, EXPAND_RECURSE);
-		STACK_PUSHX(stack, voidptr, cat->left);
-		STACK_PUSHX(stack, int, EXPAND_RECURSE);
+		STACK_PUSHR(stack, voidptr, cat->right);
+		STACK_PUSHR(stack, int, EXPAND_RECURSE);
+		STACK_PUSHR(stack, voidptr, cat->left);
+		STACK_PUSHR(stack, int, EXPAND_RECURSE);
 		break;
 	      }
 	    case ITERATION:
 	      {
 		tre_iteration_t *iter = node->obj;
-		STACK_PUSHX(stack, int, pos_add);
-		STACK_PUSHX(stack, voidptr, node);
-		STACK_PUSHX(stack, int, EXPAND_AFTER_ITER);
-		STACK_PUSHX(stack, voidptr, iter->arg);
-		STACK_PUSHX(stack, int, EXPAND_RECURSE);
+		STACK_PUSHR(stack, int, pos_add);
+		STACK_PUSHR(stack, voidptr, node);
+		STACK_PUSHR(stack, int, EXPAND_AFTER_ITER);
+		STACK_PUSHR(stack, voidptr, iter->arg);
+		STACK_PUSHR(stack, int, EXPAND_RECURSE);
 		/* If we are going to expand this node at EXPAND_AFTER_ITER
 		   then don't increase the `pos' fields of the nodes now, it
 		   will get done when expanding. */
