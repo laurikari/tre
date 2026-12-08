@@ -48,14 +48,15 @@ char *alloca ();
 #include "tre-match-utils.h"
 #include "xmalloc.h"
 
-#define TRE_M_COST	0
-#define TRE_M_NUM_INS	1
-#define TRE_M_NUM_DEL	2
-#define TRE_M_NUM_SUBST 3
-#define TRE_M_NUM_ERR	4
-#define TRE_M_LAST	5
-
-#define TRE_M_MAX_DEPTH 3
+/* Indices into a row of the `costs' array. */
+enum {
+  TRE_M_COST	  = 0,
+  TRE_M_NUM_INS	  = 1,
+  TRE_M_NUM_DEL	  = 2,
+  TRE_M_NUM_SUBST = 3,
+  TRE_M_NUM_ERR	  = 4,
+  TRE_M_LAST	  = 5
+};
 
 typedef struct {
   /* State in the TNFA transition table. */
@@ -70,7 +71,7 @@ typedef struct {
      the `costs' array. */
   int depth;
   /* Costs and counter values for different parameter nesting depths. */
-  int costs[TRE_M_MAX_DEPTH + 1][TRE_M_LAST];
+  int costs[TRE_MAX_DEPTH + 1][TRE_M_LAST];
 } tre_tnfa_approx_reach_t;
 
 
@@ -129,7 +130,7 @@ tre_set_params(tre_tnfa_approx_reach_t *reach,
   /* If depth is increased reset costs and counters to zero for the
      new levels. */
   value = pa[TRE_PARAM_DEPTH];
-  assert(value <= TRE_M_MAX_DEPTH);
+  assert(value <= TRE_MAX_DEPTH);
   if (value > reach->depth)
     {
       int i, j;

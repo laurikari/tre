@@ -30,6 +30,7 @@
 #define TRE_MAX_STACK	(1<<20)
 #define TRE_MAX_POS	(1<<20)
 #define TRE_MAX_TRANS	(1<<24)
+#define TRE_MAX_DEPTH	3
 
 #ifdef TRE_DEBUG
 #include <stdio.h>
