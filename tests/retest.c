@@ -780,6 +780,19 @@ main(int argc, char **argv)
   test_exec("aaaa", 0, REG_OK, 0, 4, END);
   test_exec("aaa", 0, REG_NOMATCH);
 
+  /* Nested approximate bounds: where the inner one starts, the outer one's
+     parameters apply too, and an error both allow is accepted. */
+  test_comp("(a{~1}b){~2}c", REG_EXTENDED, 0);
+  test_exec("abc", 0, REG_OK, 0, 3, 0, 2, END);
+  test_exec("Xbc", 0, REG_OK, 0, 3, 0, 2, END);
+  test_exec("bcd", 0, REG_OK, 0, 2, 0, 1, END);
+  test_exec("acd", 0, REG_NOMATCH);
+  test_comp("((ab){~1}c){~1}d", REG_EXTENDED, 0);
+  test_exec("abcd", 0, REG_OK, 0, 4, 0, 3, 0, 2, END);
+  test_exec("acd", 0, REG_OK, 0, 3, 0, 2, 0, 1, END);
+  test_exec("bcd", 0, REG_OK, 0, 3, 0, 2, 0, 1, END);
+  test_exec("abc", 0, REG_NOMATCH);
+
   /* Approximate matching and back referencing cannot be used together. */
   test_comp("(foo{~})\\1", REG_EXTENDED, REG_BADPAT);
 
