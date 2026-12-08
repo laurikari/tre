@@ -20,8 +20,10 @@
 #include <wctype.h>
 #endif /* HAVE_WCTYPE_H */
 
-#include <limits.h>
 #include <ctype.h>
+#include <limits.h>
+#include <stddef.h>
+#include <stdint.h>
 
 #include "tre/tre.h"
 
@@ -139,12 +141,21 @@ tre_ctype_t tre_ctype(const char *name);
 
 typedef enum { STR_WIDE, STR_BYTE, STR_MBS, STR_USER } tre_str_type_t;
 
+#if !defined(HAVE_MAX_ALIGN_T)
+typedef union {
+  void *p;
+  void (*f)(void);
+  intmax_t i;
+  double d;
+} max_align_t;
+#endif
+
 /* Returns number of bytes to add to (char *)ptr to make it
    properly aligned for the type. */
 #define ALIGN(ptr, type) \
-  ((((long)ptr) % sizeof(type)) \
-   ? (sizeof(type) - (((long)ptr) % sizeof(type))) \
-   : 0)
+  ((((uintptr_t)(ptr)) % sizeof(type)) ?				\
+   (sizeof(type) - (((uintptr_t)(ptr)) % sizeof(type))) :		\
+   0)
 
 #undef MAX
 #undef MIN

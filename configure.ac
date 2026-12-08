@@ -375,6 +375,7 @@ else
   tre_wchar="no ($tre_wchar_reason)"
 fi
 
+AC_CHECK_TYPES([max_align_t], [], [], [[#include <stddef.h>]])
 
 tre_includes="
 #ifdef HAVE_WCHAR_H
