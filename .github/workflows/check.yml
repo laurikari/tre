@@ -21,7 +21,7 @@ jobs:
     - name: Configure
       run: |
         ./utils/autogen.sh
-        ./configure --enable-debug CC=clang CFLAGS="-fsanitize=address,undefined -g"
+        ./configure --enable-debug CC=clang CFLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all -g"
     - name: Build
       run: make
     - name: Test
