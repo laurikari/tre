@@ -1096,6 +1096,8 @@ tre_set_union(tre_mem_t mem, tre_pos_and_tags_t *set1, tre_pos_and_tags_t *set2,
 	      for (i = 0; i < TRE_PARAM_LAST; i++)
 		if (params[i] != TRE_PARAM_UNSET)
 		  new_set[s1].params[i] = params[i];
+		else
+		  new_set[s1].params[i] = set1[s1].params[i];
 	    }
 	}
     }
@@ -1138,6 +1140,8 @@ tre_set_union(tre_mem_t mem, tre_pos_and_tags_t *set1, tre_pos_and_tags_t *set2,
 	      for (i = 0; i < TRE_PARAM_LAST; i++)
 		if (params[i] != TRE_PARAM_UNSET)
 		  new_set[s1 + s2].params[i] = params[i];
+		else
+		  new_set[s1 + s2].params[i] = set2[s2].params[i];
 	    }
 	}
     }
