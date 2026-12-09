@@ -99,14 +99,14 @@ jobs:
     - name: Check out
       uses: actions/checkout@v7
     - name: Build
-      run: msbuild win32/tre.sln
+      run: msbuild windows/tre.sln
     - name: Run tests
       run: |
-        win32/Debug/retest.exe -o tests/retest.log
-        win32/Debug/test-str-source.exe -o tests/test-str-source.log
+        windows/Debug/retest.exe -o tests/retest.log
+        windows/Debug/test-str-source.exe -o tests/test-str-source.log
     - name: Upload logs
       if: ${{ failure() }}
       uses: actions/upload-artifact@v7
       with:
-        name: tre-macos-logs
+        name: tre-windows-logs
         path: ./**/*.log
