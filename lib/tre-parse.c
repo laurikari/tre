@@ -216,9 +216,7 @@ struct {
 #ifdef tre_isascii
   { "ascii", &tre_isascii_func },
 #endif /* tre_isascii */
-#ifdef tre_isblank
   { "blank", &tre_isblank_func },
-#endif /* tre_isblank */
   { "cntrl", &tre_iscntrl_func },
   { "digit", &tre_isdigit_func },
   { "graph", &tre_isgraph_func },

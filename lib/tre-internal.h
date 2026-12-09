@@ -122,9 +122,16 @@ typedef short tre_cint_t;
 
 #endif /* !TRE_WCHAR */
 
+/* Do not use the system iswctype() / wctype() on Windows, where they get
+   the "blank" character class wrong.  With MSVC, iswctype() does not put
+   a tab in it, so [[:blank:]] matches a space only.  mingw-w64's wctype()
+   does not know the class at all, so [[:blank:]] fails with REG_ECTYPE.
+   TRE's own class table in tre-parse.c handles both. */
+#if !defined(WIN32)
 #if defined(TRE_WCHAR) && defined(HAVE_ISWCTYPE) && defined(HAVE_WCTYPE)
 #define TRE_USE_SYSTEM_WCTYPE 1
 #endif
+#endif /* !WIN32 */
 
 #ifdef TRE_USE_SYSTEM_WCTYPE
 /* Use system provided iswctype() and wctype(). */
