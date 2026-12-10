@@ -102,8 +102,8 @@ jobs:
       run: msbuild windows/tre.sln
     - name: Run tests
       run: |
-        windows/Debug/retest.exe -o tests/retest.log
-        windows/Debug/test-str-source.exe -o tests/test-str-source.log
+        windows/x86/Debug/retest.exe -o tests/retest.log
+        windows/x86/Debug/test-str-source.exe -o tests/test-str-source.log
     - name: Upload logs
       if: ${{ failure() }}
       uses: actions/upload-artifact@v7
