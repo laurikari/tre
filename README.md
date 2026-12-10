@@ -177,9 +177,9 @@ platforms and compilers used to develop and test TRE:
 
 <table>
 	<tr><th>Platform</th>				<th>Compiler</th></tr>
-	<tr><td>FreeBSD 14.1</td>			<td>Clang 18</td></tr>
-	<tr><td>Ubuntu 22.04</td>			<td>GCC 11</td></tr>
-	<tr><td>macOS 14.6</td>				<td>Clang 14</td></tr>
+	<tr><td>FreeBSD 15.1</td>			<td>Clang 19</td></tr>
+	<tr><td>Ubuntu 26.04</td>			<td>GCC 15</td></tr>
+	<tr><td>macOS 27.2</td>				<td>Clang 21</td></tr>
 	<tr><td>Windows 11</td>				<td>Microsoft Visual Studio 2022</td></tr>
 </table>
 
