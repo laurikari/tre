@@ -173,7 +173,11 @@ tre_add_tags(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *tree,
   parents[0] = -1;
 
   STACK_PUSH(stack, voidptr, node);
+  if (status != REG_OK)
+    goto error_exit;
   STACK_PUSH(stack, int, ADDTAGS_RECURSE);
+  if (status != REG_OK)
+    goto error_exit;
 
   while (status == REG_OK && tre_stack_num_items(stack) > bottom)
     {
@@ -221,7 +225,7 @@ tre_add_tags(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *tree,
 		      if (p == NULL)
 			{
 			  status = REG_ESPACE;
-			  break;
+			  goto error_exit;
 			}
 		      assert(tnfa->submatch_data[id].parents == NULL);
 		      tnfa->submatch_data[id].parents = p;
@@ -255,6 +259,8 @@ tre_add_tags(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *tree,
 			if (!first_pass)
 			  {
 			    status = tre_add_tag_left(mem, node, tag);
+			    if (status != REG_OK)
+			      goto error_exit;
 			    tnfa->tag_directions[tag] = direction;
 			    if (minimal_tag >= 0)
 			      {
@@ -352,6 +358,8 @@ tre_add_tags(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *tree,
 		      {
 			int i;
 			status = tre_add_tag_left(mem, node, tag);
+			if (status != REG_OK)
+			  goto error_exit;
 			if (iter->minimal)
 			  tnfa->tag_directions[tag] = TRE_TAG_MAXIMIZE;
 			else
@@ -427,6 +435,8 @@ tre_add_tags(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *tree,
 		      {
 			int i;
 			status = tre_add_tag_left(mem, node, tag);
+			if (status != REG_OK)
+			  goto error_exit;
 			tnfa->tag_directions[tag] = direction;
 			if (minimal_tag >= 0)
 			  {
@@ -567,8 +577,12 @@ tre_add_tags(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *tree,
 		if (!first_pass)
 		  {
 		    status = tre_add_tag_right(mem, left, tag_left);
+		    if (status != REG_OK)
+		      goto error_exit;
 		    tnfa->tag_directions[tag_left] = TRE_TAG_MAXIMIZE;
 		    status = tre_add_tag_right(mem, right, tag_right);
+		    if (status != REG_OK)
+		      goto error_exit;
 		    tnfa->tag_directions[tag_right] = TRE_TAG_MAXIMIZE;
 		  }
 		DPRINT(("  num_tags += 2\n"));
@@ -584,6 +598,9 @@ tre_add_tags(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *tree,
 
 	} /* end switch(symbol) */
     } /* end while(tre_stack_num_items(stack) > bottom) */
+
+  if (status != REG_OK)
+    goto error_exit;
 
   if (!first_pass)
     tre_purge_regset(regset, tnfa, tag);
@@ -607,6 +624,8 @@ tre_add_tags(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *tree,
   tnfa->end_tag = num_tags;
   tnfa->num_tags = num_tags;
   tnfa->num_minimals = num_minimals;
+
+ error_exit:
   xfree(orig_regset);
   xfree(parents);
   return status;
