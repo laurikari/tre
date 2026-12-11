@@ -18,9 +18,12 @@ libraries = ["tre"]
 if sys.platform == "win32":
     # Place tre.dll in site-packages, next to tre.pyd.
     data_files = [(distutils.sysconfig.get_python_lib(), ["tre.dll"])]
-    include_dirs += ["../win32"]
-    shutil.copy("../win32/Release/tre.dll", ".")
-    libraries = ["../win32/Release/tre"]
+    include_dirs += ["../windows"]
+    # The build output is per platform; use the one this Python can load.
+    platform_dir = "x86" if sys.maxsize > 2**32 else "x86"
+    release_dir = "../windows/" + platform_dir + "/Release"
+    shutil.copy(release_dir + "/tre.dll", ".")
+    libraries = [release_dir + "/tre"]
 
 setup(name = "tre",
       version = version,
