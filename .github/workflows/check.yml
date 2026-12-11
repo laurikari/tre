@@ -93,20 +93,25 @@ jobs:
   windows:
     name: Windows
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ x86, x64 ]
     steps:
     - name: Prepare
       uses: microsoft/setup-msbuild@v3
     - name: Check out
       uses: actions/checkout@v7
     - name: Build
-      run: msbuild win32/tre.sln
-    - name: Run tests
-      run: |
-        win32/Debug/retest.exe -o tests/retest.log
-        win32/Debug/test-str-source.exe -o tests/test-str-source.log
+      run: msbuild windows/tre.sln /p:Platform=${{ matrix.platform }}
+    # One program per step: a step reports only its last command's exit code.
+    - name: Run retest
+      run: windows/${{ matrix.platform }}/Debug/retest.exe -o tests/retest.log
+    - name: Run test-str-source
+      run: windows/${{ matrix.platform }}/Debug/test-str-source.exe -o tests/test-str-source.log
     - name: Upload logs
       if: ${{ failure() }}
       uses: actions/upload-artifact@v7
       with:
-        name: tre-macos-logs
+        name: tre-windows-${{ matrix.platform }}-logs
         path: ./**/*.log
