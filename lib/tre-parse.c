@@ -161,7 +161,7 @@ tre_compare_items(const void *a, const void *b)
   const tre_ast_node_t *node_a = *(tre_ast_node_t * const *)a;
   const tre_ast_node_t *node_b = *(tre_ast_node_t * const *)b;
   tre_literal_t *l_a = node_a->obj, *l_b = node_b->obj;
-  int a_min = l_a->code_min, b_min = l_b->code_min;
+  long a_min = l_a->code_min, b_min = l_b->code_min;
 
   if (a_min < b_min)
     return -1;
@@ -444,7 +444,7 @@ tre_parse_bracket(tre_parse_ctx_t *ctx, tre_ast_node_t **result)
   reg_errcode_t status = REG_OK;
   tre_ast_node_t **items, *u, *n;
   int i = 0, j, max_i = 32;
-  int curr_min = 0;
+  long curr_max, curr_min;
   tre_ctype_t neg_classes[MAX_NEG_CLASSES];
   int num_neg_classes = 0;
 
@@ -476,39 +476,50 @@ tre_parse_bracket(tre_parse_ctx_t *ctx, tre_ast_node_t **result)
   if (negate)
     qsort(items, (unsigned)i, sizeof(*items), tre_compare_items);
 
+  curr_max = curr_min = 0;
   /* Build a union of the items in the array, negated if necessary. */
-  for (j = 0; j < i && status == REG_OK && curr_min >= 0; j++)
+  for (j = 0; j < i && status == REG_OK; j++)
     {
+      long min, max;
       tre_literal_t *l = items[j]->obj;
+      min = l->code_min;
+      max = l->code_max;
 
-      DPRINT(("item: %d - %d, class %ld, curr_min = %d\n",
-	      l->code_min, l->code_max, (long)l->u.class, curr_min));
+      DPRINT(("item: %ld - %ld, class %ld, curr_max = %ld\n",
+	      l->code_min, l->code_max, (long)l->u.class, curr_max));
 
       if (negate)
 	{
-	  int min = l->code_min, max = l->code_max;
-
-	  /* Emit the gap before this range, if any. */
-	  if (min > curr_min)
+	  if (min < curr_max)
 	    {
-	      l->code_min = curr_min;
-	      l->code_max = min - 1;
+	      /* Overlap. */
+	      curr_max = MAX(max + 1, curr_max);
+	      DPRINT(("overlap, curr_max = %ld\n", curr_max));
+	      l = NULL;
 	    }
 	  else
-	    l = NULL;
-
-	  /* There is no next range after TRE_CHAR_MAX, which may be
-	     INT_MAX.  Avoid computing its successor. */
-	  if (max == TRE_CHAR_MAX)
-	    curr_min = -1;
-	  else if (max >= curr_min)
-	    curr_min = max + 1;
+	    {
+	      /* No overlap. */
+	      curr_max = min - 1;
+	      if (curr_max >= curr_min)
+		{
+		  DPRINT(("no overlap\n"));
+		  l->code_min = curr_min;
+		  l->code_max = curr_max;
+		}
+	      else
+		{
+		  DPRINT(("no overlap, zero room\n"));
+		  l = NULL;
+		}
+	      curr_min = curr_max = max + 1;
+	    }
 	}
 
       if (l != NULL)
 	{
 	  int k;
-	  DPRINT(("creating %d - %d\n", l->code_min, l->code_max));
+	  DPRINT(("creating %ld - %ld\n", l->code_min, l->code_max));
 	  if (num_neg_classes > 0)
 	    {
 	      l->neg_classes = tre_mem_alloc(ctx->mem,
@@ -540,18 +551,11 @@ tre_parse_bracket(tre_parse_ctx_t *ctx, tre_ast_node_t **result)
   if (status != REG_OK)
     goto parse_bracket_done;
 
-  if (negate && curr_min < 0 && node == NULL)
-    {
-      /* The complement of the entire character set matches nothing. */
-      node = tre_ast_new_literal(ctx->mem, 1, 0);
-      if (node == NULL)
-	status = REG_ESPACE;
-    }
-  else if (negate && curr_min >= 0)
+  if (negate)
     {
       int k;
-      DPRINT(("final: creating %d - %d\n", curr_min, TRE_CHAR_MAX));
-      n = tre_ast_new_literal(ctx->mem, curr_min, TRE_CHAR_MAX);
+      DPRINT(("final: creating %ld - %ld\n", curr_min, (long)TRE_CHAR_MAX));
+      n = tre_ast_new_literal(ctx->mem, (int)curr_min, TRE_CHAR_MAX);
       if (n == NULL)
 	status = REG_ESPACE;
       else

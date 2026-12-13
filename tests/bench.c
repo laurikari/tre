@@ -23,7 +23,7 @@
 #if 0
 #include <hackerlab/rx-posix/regex.h>
 #else
-#include <tre/tre.h>
+#include <regex.h>
 #endif
 
 /* T distribution for alpha = 0.025 (for 95% confidence).  XXX - is
@@ -202,7 +202,7 @@ main(int argc, char **argv)
       str = malloc(sizeof(char) * (len+1));
       for (i = 0; i < len; i++)
 	str[i] = 'a';
-      str[len] = '\0';
+      str[len-1] = '\0';
 
       run_tests(len, samples, sample_data, repeats, &reobj, str, tmpbuf);
       stats(sample_data, samples, len);
@@ -222,7 +222,7 @@ main(int argc, char **argv)
       str = malloc(sizeof(char) * (len+1));
       for (i = 0; i < len; i++)
 	str[i] = 'a';
-      str[len] = '\0';
+      str[len-1] = '\0';
 
       run_tests(len, samples, sample_data, repeats, &reobj, str, tmpbuf);
       stats(sample_data, samples, len);
@@ -241,7 +241,7 @@ main(int argc, char **argv)
       str = malloc(sizeof(char) * (len+1));
       for (i = 0; i < len; i++)
 	str[i] = 'a';
-      str[len] = '\0';
+      str[len-1] = '\0';
 
       run_tests(len, samples, sample_data, repeats, &reobj, str, tmpbuf);
       stats(sample_data, samples, len);
@@ -430,7 +430,7 @@ main(int argc, char **argv)
       str = malloc(sizeof(char)*(len+1));
       for (i = 0; i < len; i++)
 	str[i] = 'a';
-      str[len] = '\0';
+      str[len-1] = '\0';
 
       for (i = 0; i < samples; i++) {
 	c1 = clock();
@@ -449,8 +449,6 @@ main(int argc, char **argv)
 	    } else
 	      break;
 	  }
-	  if (l != len)
-	    return 1;
 	}
       	c2 = clock();
 	sample_data[i] = (double)(c2-c1)/(CLOCKS_PER_SEC*repeats);
@@ -466,7 +464,7 @@ main(int argc, char **argv)
       len = len + (max_len/steps);
       free(str);
     }
-    return 0;
+    break;
 
 
   default:

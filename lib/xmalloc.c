@@ -41,8 +41,8 @@ typedef struct {
   hashTableItem **table;
 } hashTable;
 
-static size_t xmalloc_peak;
-static size_t xmalloc_current;
+static unsigned int xmalloc_peak;
+static unsigned int xmalloc_current;
 static unsigned int xmalloc_peak_blocks;
 static unsigned int xmalloc_current_blocks;
 static unsigned int xmalloc_nins;
@@ -127,7 +127,7 @@ hash_table_add(hashTable *tbl, uintptr_t addr, size_t size,
       xmalloc_nins++;
     }
 
-  xmalloc_current += size;
+  xmalloc_current += (unsigned int)size;
   if (xmalloc_current > xmalloc_peak)
     xmalloc_peak = xmalloc_current;
   xmalloc_current_blocks++;
@@ -153,7 +153,7 @@ hash_table_del(hashTable *tbl, uintptr_t addr)
       abort();
     }
 
-  xmalloc_current -= item->size;
+  xmalloc_current -= (unsigned int)item->size;
   xmalloc_current_blocks--;
 
   if (prev != NULL)
@@ -230,12 +230,12 @@ xmalloc_dump_leaks(void)
   else
     printf("%u unfreed memory chuncks, total %zu unfreed bytes.\n",
 	   num_leaks, leaked_bytes);
-  printf("Peak memory consumption %zu bytes (%.1f kB, %.1f MB) in %u blocks ",
+  printf("Peak memory consumption %u bytes (%.1f kB, %.1f MB) in %u blocks ",
 	 xmalloc_peak, (double)xmalloc_peak / 1024,
 	 (double)xmalloc_peak / (1024*1024), xmalloc_peak_blocks);
   printf("(average ");
   if (xmalloc_peak_blocks)
-    printf("%zu", ((xmalloc_peak + xmalloc_peak_blocks / 2)
+    printf("%u", ((xmalloc_peak + xmalloc_peak_blocks / 2)
 		  / xmalloc_peak_blocks));
   else
     printf("N/A");

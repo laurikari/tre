@@ -144,8 +144,8 @@ tre_do_print(FILE *stream, tre_ast_node_t *ast, int indent)
     {
     case LITERAL:
       lit = ast->obj;
-      code_min = lit->code_min;
-      code_max = lit->code_max;
+      code_min = (int)lit->code_min;
+      code_max = (int)lit->code_max;
       pos = lit->position;
       if (IS_EMPTY(lit))
 	{

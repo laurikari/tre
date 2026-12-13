@@ -104,15 +104,15 @@ tre_print_reach(const tre_tnfa_reach_t *reach, int num_tags)
 #endif /* TRE_DEBUG */
 
 reg_errcode_t
-tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string, int len,
+tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string, ssize_t len,
 		      tre_str_type_t type, int *match_tags, int eflags,
 		      int *match_end_ofs)
 {
   /* State variables required by GET_NEXT_WCHAR. */
   tre_char_t prev_c = 0, next_c = 0;
   const char *str_byte = string;
-  int pos = -1;
-  int pos_add_next = 1;
+  ssize_t pos = -1;
+  unsigned int pos_add_next = 1;
 #ifdef TRE_WCHAR
   const wchar_t *str_wide = string;
 #ifdef TRE_MBSTATE
@@ -124,7 +124,6 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string, int len,
   int reg_noteol = eflags & REG_NOTEOL;
   int reg_newline = tnfa->cflags & REG_NEWLINE;
   int str_user_end = 0;
-  int str_mbs_end = 0;
 
   char *buf;
   tre_tnfa_transition_t *trans_i;
@@ -137,6 +136,15 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string, int len,
   int new_match = 0;
   int *tmp_tags = NULL;
   int *tmp_iptr;
+
+  /*
+   * TRE internals tend to use int instead of size_t for positions or
+   * lengths and don't check for overflow.  This will take time to fix
+   * properly.  In the meantime, simply limit the input to what we can
+   * handle.
+   */
+  if (len > TRE_MAX_STRING)
+    len = TRE_MAX_STRING;
 
 #ifdef TRE_MBSTATE
   memset(&mbstate, '\0', sizeof(mbstate));
@@ -211,7 +219,7 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string, int len,
 	str_byte = memchr(orig_str, first, (size_t)len);
       else
 	str_byte = strchr(orig_str, first);
-      if (str_byte == NULL || str_byte - orig_str > TRE_MAX_STRING)
+      if (str_byte == NULL)
 	{
 #ifndef TRE_USE_ALLOCA
 	  if (buf)
@@ -223,7 +231,7 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string, int len,
       if (str_byte >= orig_str + 1)
 	prev_c = (unsigned char)*(str_byte - 1);
       next_c = (unsigned char)*str_byte;
-      pos = (int)(str_byte - orig_str);
+      pos = str_byte - orig_str;
       if (len < 0 || pos < len)
 	str_byte++;
     }
@@ -266,7 +274,7 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string, int len,
     }
 #endif
 
-  DPRINT(("length: %d\n", len));
+  DPRINT(("length: %zd\n", len));
   DPRINT(("pos:chr/code | states and tags\n"));
   DPRINT(("-------------+------------------------------------------------\n"));
 
@@ -299,18 +307,18 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string, int len,
 		    while (*tag_i >= 0)
 		      {
 			if (*tag_i < num_tags)
-			  reach_next_i->tags[*tag_i] = pos;
+			  reach_next_i->tags[*tag_i] = (int)pos;
 			tag_i++;
 		      }
 		  if (reach_next_i->state == tnfa->final)
 		    {
 		      DPRINT(("	 found empty match\n"));
-		      match_eo = pos;
+		      match_eo = (int)pos;
 		      new_match = 1;
 		      for (i = 0; i < num_tags; i++)
 			match_tags[i] = reach_next_i->tags[i];
 		    }
-		  reach_pos[trans_i->state_id].pos = pos;
+		  reach_pos[trans_i->state_id].pos = (int)pos;
 		  reach_pos[trans_i->state_id].tags = &reach_next_i->tags;
 		  reach_next_i++;
 		}
@@ -334,8 +342,7 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string, int len,
 	      if (str_user_end)
 		break;
 	    }
-	  else if (next_c == L'\0' || str_mbs_end
-		   || pos >= TRE_MAX_STRING)
+	  else if (next_c == L'\0' || pos >= TRE_MAX_STRING)
 	    break;
 	}
       else
@@ -347,9 +354,9 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string, int len,
       GET_NEXT_WCHAR();
 
 #ifdef TRE_DEBUG
-      DPRINT(("%3d:%2lc/%05d |", pos - 1, (tre_cint_t)prev_c, (int)prev_c));
+      DPRINT(("%3zd:%2lc/%05d |", pos - 1, (tre_cint_t)prev_c, (int)prev_c));
       tre_print_reach(reach_next, num_tags);
-      DPRINT(("%3d:%2lc/%05d |", pos, (tre_cint_t)next_c, (int)next_c));
+      DPRINT(("%3zd:%2lc/%05d |", pos, (tre_cint_t)next_c, (int)next_c));
       tre_print_reach(reach_next, num_tags);
 #endif /* TRE_DEBUG */
 
@@ -432,7 +439,7 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string, int len,
 		    while (*tag_i >= 0)
 		      {
 			if (*tag_i < num_tags)
-			  tmp_tags[*tag_i] = pos;
+			  tmp_tags[*tag_i] = (int)pos;
 			tag_i++;
 		      }
 
@@ -443,7 +450,7 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string, int len,
 		      tmp_iptr = reach_next_i->tags;
 		      reach_next_i->tags = tmp_tags;
 		      tmp_tags = tmp_iptr;
-		      reach_pos[trans_i->state_id].pos = pos;
+		      reach_pos[trans_i->state_id].pos = (int)pos;
 		      reach_pos[trans_i->state_id].tags = &reach_next_i->tags;
 
 		      if (reach_next_i->state == tnfa->final
@@ -452,7 +459,7 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string, int len,
 				  && reach_next_i->tags[0] <= match_tags[0])))
 			{
 			  DPRINT(("  found match %p\n", trans_i->state));
-			  match_eo = pos;
+			  match_eo = (int)pos;
 			  new_match = 1;
 			  for (i = 0; i < num_tags; i++)
 			    match_tags[i] = reach_next_i->tags[i];
@@ -476,7 +483,7 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string, int len,
 			  if (trans_i->state == tnfa->final)
 			    {
 			      DPRINT(("	 found better match\n"));
-			      match_eo = pos;
+			      match_eo = (int)pos;
 			      new_match = 1;
 			      for (i = 0; i < num_tags; i++)
 				match_tags[i] = tmp_tags[i];

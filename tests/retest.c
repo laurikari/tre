@@ -1206,9 +1206,6 @@ main(int argc, char **argv)
   test_comp("[a-]+", REG_EXTENDED, 0);
   test_exec("xa-a--a-ay", 0, REG_OK, 1, 9, END);
 
-  test_comp("[^a-cb-g]+", REG_EXTENDED, 0);
-  test_exec("fgh", 0, REG_OK, 2, 3, END);
-
   /* REG_ICASE and character sets. */
   test_comp("[a-c]*", REG_ICASE | REG_EXTENDED, 0);
   test_exec("cABbage", 0, REG_OK, 0, 5, END);

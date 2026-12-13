@@ -27,7 +27,7 @@ int
 main(void)
 {
   int len, i, flags, n;
-  unsigned char regex[REGEXP_MAX_LEN + 1];
+  char regex[50];
   char *buf;
   regex_t preg;
   int status, seed;
@@ -51,7 +51,7 @@ main(void)
 
       for (i = 0; i < len; i++)
 	{
-	  regex[i] = (unsigned char)(1 + 255 * (rand() / (RAND_MAX + 1.0)));
+	  regex[i] = (char)(1 + (int)(255 * (rand() / (RAND_MAX + 1.0))));
 	  n++;
 	}
       regex[i] = L'\0';
@@ -63,9 +63,8 @@ main(void)
 	   flags++)
 	{
 	  buf = malloc(sizeof(*buf) * len);
-	  memcpy(buf, regex, len);
+	  strncpy(buf, regex, len - 1);
 	  status = tre_regncomp(&preg, buf, len, flags);
-	  free(buf);
 	  if (status == REG_OK)
 	    tre_regfree(&preg);
 	}

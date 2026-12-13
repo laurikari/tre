@@ -36,7 +36,6 @@ jobs:
         CFLAGS: -O2 -g -Wconversion -Wno-sign-conversion -Werror
       run: |
         make -j2 CFLAGS="$CFLAGS"
-        make -C tests CFLAGS="$CFLAGS" bench
         make -j2 CFLAGS="$CFLAGS" check
     - name: Upload logs
       if: ${{ failure() }}

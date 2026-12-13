@@ -169,8 +169,8 @@ static regex_t delim;	  /* Compiled record delimiter pattern. */
 
 #define INITIAL_BUF_SIZE 10240	/* Initial size of the buffer. */
 static char *buf;	   /* Buffer for scanning text. */
-static size_t buf_size;	   /* Current size of the buffer. */
-static size_t data_len;	   /* Amount of data in the buffer. */
+static int buf_size;	   /* Current size of the buffer. */
+static int data_len;	   /* Amount of data in the buffer. */
 static char *record;	   /* Start of current record. */
 static char *next_record;  /* Start of next record. */
 static int record_len;	   /* Length of current record. */
@@ -216,22 +216,16 @@ tre_agrep_get_next_record(int fd, const char *filename)
 
       if (next_record == NULL)
 	{
-	  ssize_t r;
-	  size_t read_size = buf_size - data_len;
+	  int r;
+	  int read_size = buf_size - data_len;
 
-	  if (read_size == 0)
+	  if (read_size <= 0)
 	    {
 	      /* The buffer is full and no record delimiter found yet,
 		 we need to grow the buffer.  We double the size to
 		 avoid rescanning the data too many times when the
 		 records are very large. */
-	      /* Match offsets and printf precisions must fit in an int. */
-	      if (buf_size == INT_MAX)
-		{
-		  fprintf(stderr, "%s: %s\n", program_name, _("Record too long"));
-		  exit(2);
-		}
-	      buf_size = MIN(buf_size * 2, INT_MAX);
+	      buf_size *= 2;
 	      buf = realloc(buf, buf_size);
 	      if (buf == NULL)
 		{
@@ -241,7 +235,7 @@ tre_agrep_get_next_record(int fd, const char *filename)
 	      read_size = buf_size - data_len;
 	    }
 
-	  r = read(fd, buf + data_len, read_size);
+	  r = (int)read(fd, buf + data_len, read_size);
 	  if (r < 0)
 	    {
 	      /* Read error. */
@@ -258,7 +252,7 @@ tre_agrep_get_next_record(int fd, const char *filename)
 	    {
 	      /* End of file.  Return the last record. */
 	      record = buf;
-	      record_len = (int)data_len;
+	      record_len = data_len;
 	      at_eof = 1;
 	      /* The empty string after a trailing delimiter is not considered
 		 to be a record. */
@@ -281,10 +275,10 @@ tre_agrep_get_next_record(int fd, const char *filename)
 	  /* Record delimiter found, now we know how long the current
 	     record is. */
 	  record = next_record;
-	  record_len = (int)pmatch[0].rm_so;
+	  record_len = pmatch[0].rm_so;
 	  delim_len = next_delim_len;
 
-	  next_delim_len = (int)(pmatch[0].rm_eo - pmatch[0].rm_so);
+	  next_delim_len = pmatch[0].rm_eo - pmatch[0].rm_so;
 	  next_record = next_record + pmatch[0].rm_eo;
 	  return 0;
 	  break;
@@ -299,7 +293,7 @@ tre_agrep_get_next_record(int fd, const char *filename)
 	  /* Move the data to start of the buffer and read more
 	     data. */
 	  memmove(buf, next_record, buf + data_len - next_record);
-	  data_len = buf + data_len - next_record;
+	  data_len = (int)(buf + data_len - next_record);
 	  next_record = NULL;
 	  continue;
 	  break;
@@ -429,13 +423,6 @@ tre_agrep_handle_file(const char *filename)
 
 	      /* Adjust record boundaries so we print the delimiter
 		 before or after the record. */
-	      if ((delim_after ? next_delim_len : delim_len)
-		  > INT_MAX - record_len)
-		{
-		  fprintf(stderr, "%s: %s\n", program_name,
-			  _("Record too long"));
-		  exit(2);
-		}
 	      if (delim_after)
 		{
 		  record_len += next_delim_len;
