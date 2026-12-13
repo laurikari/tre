@@ -197,7 +197,7 @@ tre_set_params(tre_tnfa_approx_reach_t *reach,
 }
 
 reg_errcode_t
-tre_tnfa_run_approx(const tre_tnfa_t *tnfa, const void *string, ssize_t len,
+tre_tnfa_run_approx(const tre_tnfa_t *tnfa, const void *string, int len,
 		    tre_str_type_t type, int *match_tags,
 		    regamatch_t *match, regaparams_t default_params,
 		    int eflags, int *match_end_ofs)
@@ -205,8 +205,8 @@ tre_tnfa_run_approx(const tre_tnfa_t *tnfa, const void *string, ssize_t len,
   /* State variables required by GET_NEXT_WCHAR. */
   tre_char_t prev_c = 0, next_c = 0;
   const char *str_byte = string;
-  ssize_t pos = -1;
-  unsigned int pos_add_next = 1;
+  int pos = -1;
+  int pos_add_next = 1;
 #ifdef TRE_WCHAR
   const wchar_t *str_wide = string;
 #ifdef TRE_MBSTATE
@@ -238,20 +238,11 @@ tre_tnfa_run_approx(const tre_tnfa_t *tnfa, const void *string, ssize_t len,
 
   int i, id;
 
-  /*
-   * TRE internals tend to use int instead of size_t for positions or
-   * lengths and don't check for overflow.  This will take time to fix
-   * properly.  In the meantime, simply limit the input to what we can
-   * handle.
-   */
-  if (len > TRE_MAX_STRING)
-    len = TRE_MAX_STRING;
-
 #ifdef TRE_MBSTATE
   memset(&mbstate, '\0', sizeof(mbstate));
 #endif /* TRE_MBSTATE */
 
-  DPRINT(("tre_tnfa_run_approx, input type %d, len %zd, eflags %d, "
+  DPRINT(("tre_tnfa_run_approx, input type %d, len %d, eflags %d, "
 	  "match_tags %p\n",
 	  type, len, eflags,
 	  match_tags));
@@ -273,11 +264,11 @@ tre_tnfa_run_approx(const tre_tnfa_t *tnfa, const void *string, ssize_t len,
   {
     unsigned char *buf_cursor;
     /* Space needed for one array of tags. */
-    int tag_bytes = sizeof(*tmp_tags) * num_tags;
+    size_t tag_bytes = sizeof(*tmp_tags) * num_tags;
     /* Space needed for one reach table. */
-    int reach_bytes = sizeof(*reach_next) * tnfa->num_states;
+    size_t reach_bytes = sizeof(*reach_next) * tnfa->num_states;
     /* Total space needed. */
-    int total_bytes = reach_bytes * 2 + (tnfa->num_states * 2 + 1 ) * tag_bytes;
+    size_t total_bytes = reach_bytes * 2 + (tnfa->num_states * 2 + 1) * tag_bytes;
     /* Add some extra to make sure we can align the pointers.  The multiplier
        used here must be equal to the number of ALIGN calls below. */
     total_bytes += (sizeof(tre_align_t) - 1) * 3;
@@ -286,11 +277,11 @@ tre_tnfa_run_approx(const tre_tnfa_t *tnfa, const void *string, ssize_t len,
 #ifdef TRE_USE_ALLOCA
     buf = alloca(total_bytes);
 #else /* !TRE_USE_ALLOCA */
-    buf = xmalloc((unsigned)total_bytes);
+    buf = xmalloc(total_bytes);
 #endif /* !TRE_USE_ALLOCA */
     if (!buf)
       return REG_ESPACE;
-    memset(buf, 0, (size_t)total_bytes);
+    memset(buf, 0, total_bytes);
 
     /* Allocate `tmp_tags' from `buf'. */
     tmp_tags = (void *)buf;
@@ -331,7 +322,7 @@ tre_tnfa_run_approx(const tre_tnfa_t *tnfa, const void *string, ssize_t len,
 
   while (/*CONSTCOND*/(void)1,1)
     {
-      DPRINT(("%03zd:%2lc/%05d\n", pos, (tre_cint_t)next_c, (int)next_c));
+      DPRINT(("%03d:%2lc/%05d\n", pos, (tre_cint_t)next_c, (int)next_c));
 
       /* Add initial states to `reach_next' if an exact match has not yet
 	 been found. */
@@ -500,7 +491,6 @@ tre_tnfa_run_approx(const tre_tnfa_t *tnfa, const void *string, ssize_t len,
 
 	    /* Pop the first item off the deque. */
 	    reach_p = *deque_start;
-	    id = reach_p - reach_next;
 	    depth = reach_p->depth;
 
 	    /* Compute cost at current depth. */
@@ -517,7 +507,8 @@ tre_tnfa_run_approx(const tre_tnfa_t *tnfa, const void *string, ssize_t len,
 		    > reach_p->params.max_err))
 	      {
 		/* Too many errors or cost too large. */
-		DPRINT(("  delete: from %03d: cost too large\n", id));
+		DPRINT(("  delete: from %03td: cost too large\n",
+			reach_p - reach_next));
 		deque_start++;
 		if (deque_start >= (ringbuffer + 512))
 		  deque_start = ringbuffer;
@@ -538,8 +529,9 @@ tre_tnfa_run_approx(const tre_tnfa_t *tnfa, const void *string, ssize_t len,
 	    for (trans = reach_p->state; trans->state; trans++)
 	      {
 		int dest_id = trans->state_id;
-		DPRINT(("  delete: from %03d to %03d, cost %d (%d): ",
-			id, dest_id, cost0, reach_p->params.max_cost));
+		DPRINT(("  delete: from %03td to %03d, cost %d (%d): ",
+			reach_p - reach_next, dest_id, cost0,
+			reach_p->params.max_cost));
 
 		if (trans->assertions && CHECK_ASSERTIONS(trans->assertions))
 		  {
@@ -605,7 +597,7 @@ tre_tnfa_run_approx(const tre_tnfa_t *tnfa, const void *string, ssize_t len,
 			    && (num_tags > 0
 				&& tmp_tags[0] <= match_tags[0]))))
 		  {
-		    DPRINT(("	 setting new match at %zd, cost %d\n",
+		    DPRINT(("	 setting new match at %d, cost %d\n",
 			    pos, cost0));
 		    match_eo = pos;
 		    memcpy(match_costs, reach_next[dest_id].costs[0],
@@ -788,7 +780,7 @@ tre_tnfa_run_approx(const tre_tnfa_t *tnfa, const void *string, ssize_t len,
 		      || (cost0 == match_costs[TRE_M_COST]
 			  && num_tags > 0 && tmp_tags[0] <= match_tags[0])))
 		{
-		  DPRINT(("    setting new match at %zd, cost %d\n",
+		  DPRINT(("    setting new match at %d, cost %d\n",
 			  pos, cost0));
 		  match_eo = pos;
 		  for (i = 0; i < TRE_M_LAST; i++)

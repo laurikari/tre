@@ -104,15 +104,15 @@ tre_print_reach(const tre_tnfa_reach_t *reach, int num_tags)
 #endif /* TRE_DEBUG */
 
 reg_errcode_t
-tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string, ssize_t len,
+tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string, int len,
 		      tre_str_type_t type, int *match_tags, int eflags,
 		      int *match_end_ofs)
 {
   /* State variables required by GET_NEXT_WCHAR. */
   tre_char_t prev_c = 0, next_c = 0;
   const char *str_byte = string;
-  ssize_t pos = -1;
-  unsigned int pos_add_next = 1;
+  int pos = -1;
+  int pos_add_next = 1;
 #ifdef TRE_WCHAR
   const wchar_t *str_wide = string;
 #ifdef TRE_MBSTATE
@@ -136,15 +136,6 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string, ssize_t len,
   int new_match = 0;
   int *tmp_tags = NULL;
   int *tmp_iptr;
-
-  /*
-   * TRE internals tend to use int instead of size_t for positions or
-   * lengths and don't check for overflow.  This will take time to fix
-   * properly.  In the meantime, simply limit the input to what we can
-   * handle.
-   */
-  if (len > TRE_MAX_STRING)
-    len = TRE_MAX_STRING;
 
 #ifdef TRE_MBSTATE
   memset(&mbstate, '\0', sizeof(mbstate));
@@ -219,7 +210,7 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string, ssize_t len,
 	str_byte = memchr(orig_str, first, (size_t)len);
       else
 	str_byte = strchr(orig_str, first);
-      if (str_byte == NULL)
+      if (str_byte == NULL || str_byte - orig_str > TRE_MAX_STRING)
 	{
 #ifndef TRE_USE_ALLOCA
 	  if (buf)
@@ -231,7 +222,7 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string, ssize_t len,
       if (str_byte >= orig_str + 1)
 	prev_c = (unsigned char)*(str_byte - 1);
       next_c = (unsigned char)*str_byte;
-      pos = str_byte - orig_str;
+      pos = (int)(str_byte - orig_str);
       if (len < 0 || pos < len)
 	str_byte++;
     }
@@ -274,7 +265,7 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string, ssize_t len,
     }
 #endif
 
-  DPRINT(("length: %zd\n", len));
+  DPRINT(("length: %d\n", len));
   DPRINT(("pos:chr/code | states and tags\n"));
   DPRINT(("-------------+------------------------------------------------\n"));
 
@@ -354,9 +345,9 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string, ssize_t len,
       GET_NEXT_WCHAR();
 
 #ifdef TRE_DEBUG
-      DPRINT(("%3zd:%2lc/%05d |", pos - 1, (tre_cint_t)prev_c, (int)prev_c));
+      DPRINT(("%3d:%2lc/%05d |", pos - 1, (tre_cint_t)prev_c, (int)prev_c));
       tre_print_reach(reach_next, num_tags);
-      DPRINT(("%3zd:%2lc/%05d |", pos, (tre_cint_t)next_c, (int)next_c));
+      DPRINT(("%3d:%2lc/%05d |", pos, (tre_cint_t)next_c, (int)next_c));
       tre_print_reach(reach_next, num_tags);
 #endif /* TRE_DEBUG */
 

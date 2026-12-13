@@ -10,6 +10,25 @@
 
 #define str_source ((const tre_str_source*)string)
 
+/* A user source can report any unsigned width.  Treat a character
+   that would take the next offset past TRE_MAX_STRING as end of input. */
+static inline int
+tre_get_next_user(const tre_str_source *source, int pos, tre_char_t *c,
+		  int *pos_add)
+{
+  unsigned int width = 0;
+  int end = source->get_next_char(c, &width, source->context);
+
+  if (width > (unsigned int)(TRE_MAX_STRING - pos))
+    {
+      *c = 0;
+      *pos_add = 0;
+      return 1;
+    }
+  *pos_add = (int)width;
+  return end;
+}
+
 #ifdef TRE_WCHAR
 
 #ifdef TRE_MULTIBYTE
@@ -47,15 +66,15 @@
 	    if (len >= 0)						      \
 	      max = len - pos;						      \
 	    else							      \
-	      max = 32;							      \
-	    if (max <= 0)						      \
+	      max = MIN(32, TRE_MAX_STRING - pos);                            \
+	    if (max == 0)						      \
 	      {								      \
 		next_c = L'\0';						      \
 		pos_add_next = 1;					      \
 	      }								      \
 	    else							      \
 	      {								      \
-		w = tre_mbrtowc(&next_c, str_byte, (size_t)max, &mbstate);    \
+		w = tre_mbrtowc(&next_c, str_byte, max, &mbstate);	    \
 		if (w == (size_t)-1 || w == (size_t)-2)			      \
 		  return REG_NOMATCH;					      \
 		if (w == 0 && len >= 0)					      \
@@ -66,7 +85,8 @@
 		  }							      \
 		else							      \
 		  {							      \
-		    pos_add_next = w;					      \
+		    /* A successful conversion consumed at most max. */       \
+		    pos_add_next = (int)w;                                    \
 		    str_byte += w;					      \
 		  }							      \
 	      }								      \
@@ -75,8 +95,8 @@
     else if (type == STR_USER)						      \
       {									      \
         pos += pos_add_next;					      	      \
-	str_user_end = str_source->get_next_char(&next_c, &pos_add_next,      \
-                                                 str_source->context);	      \
+	str_user_end = tre_get_next_user(str_source, pos, &next_c,            \
+					 &pos_add_next);                      \
       }									      \
   } while(/*CONSTCOND*/(void)0,0)
 
@@ -106,8 +126,8 @@
     else if (type == STR_USER)						      \
       {									      \
         pos += pos_add_next;					      	      \
-	str_user_end = str_source->get_next_char(&next_c, &pos_add_next,      \
-                                                 str_source->context);	      \
+	str_user_end = tre_get_next_user(str_source, pos, &next_c,            \
+					 &pos_add_next);                      \
       }									      \
   } while(/*CONSTCOND*/(void)0,0)
 
@@ -131,8 +151,8 @@
     else if (type == STR_USER)						      \
       {									      \
 	pos += pos_add_next;						      \
-	str_user_end = str_source->get_next_char(&next_c, &pos_add_next,      \
-						 str_source->context);	      \
+	str_user_end = tre_get_next_user(str_source, pos, &next_c,            \
+					 &pos_add_next);                      \
       }									      \
   } while(/*CONSTCOND*/(void)0,0)
 

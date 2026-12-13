@@ -74,7 +74,7 @@ char *alloca ();
 
 typedef struct {
   int pos;
-  unsigned int pos_add_next;
+  int pos_add_next;
   const char *str_byte;
 #ifdef TRE_WCHAR
   const wchar_t *str_wide;
@@ -201,14 +201,14 @@ typedef struct tre_backtrack_struct {
 
 reg_errcode_t
 tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
-		       ssize_t len, tre_str_type_t type, int *match_tags,
+		       int len, tre_str_type_t type, int *match_tags,
 		       int eflags, int *match_end_ofs)
 {
   /* State variables required by GET_NEXT_WCHAR. */
   tre_char_t prev_c = 0, next_c = 0;
   const char *str_byte = string;
-  ssize_t pos = 0;
-  unsigned int pos_add_next = 1;
+  int pos = 0;
+  int pos_add_next = 1;
 #ifdef TRE_WCHAR
   const wchar_t *str_wide = string;
 #ifdef TRE_MBSTATE
@@ -226,7 +226,7 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
   int next_c_start;
   const char *str_byte_start;
   int pos_start = -1;
-  unsigned int pos_add_next_start = 1;
+  int pos_add_next_start = 1;
 #ifdef TRE_WCHAR
   const wchar_t *str_wide_start;
 #endif /* TRE_WCHAR */
@@ -252,15 +252,6 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
   tre_tnfa_transition_t *trans_i;
   regmatch_t *pmatch = NULL;
 
-  /*
-   * TRE internals tend to use int instead of size_t for positions or
-   * lengths and don't check for overflow.  This will take time to fix
-   * properly.  In the meantime, simply limit the input to what we can
-   * handle.
-   */
-  if (len > TRE_MAX_STRING)
-    len = TRE_MAX_STRING;
-
 #ifdef TRE_MBSTATE
   memset(&mbstate, '\0', sizeof(mbstate));
 #endif /* TRE_MBSTATE */
@@ -277,7 +268,7 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
   stack->next = NULL;
 
   DPRINT(("tnfa_execute_backtrack, input type %d\n", type));
-  DPRINT(("len = %zd\n", len));
+  DPRINT(("len = %d\n", len));
 
 #ifdef TRE_USE_ALLOCA
   tags = alloca(sizeof(*tags) * tnfa->num_tags);
@@ -378,7 +369,7 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
       tags[*next_tags] = pos;
 
 
-  DPRINT(("entering match loop, pos %zd, str_byte %p\n", pos, str_byte));
+  DPRINT(("entering match loop, pos %d, str_byte %p\n", pos, str_byte));
   DPRINT(("pos:chr/code | state and tags\n"));
   DPRINT(("-------------+------------------------------------------------\n"));
 
@@ -393,7 +384,7 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
       DPRINT(("start loop\n"));
       if (state == tnfa->final)
 	{
-	  DPRINT(("  match found, %d %zd\n", match_eo, pos));
+	  DPRINT(("  match found, %d %d\n", match_eo, pos));
 	  if (match_eo < pos
 	      || (match_eo == pos
 		  && match_tags
@@ -414,7 +405,7 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
 	}
 
 #ifdef TRE_DEBUG
-      DPRINT(("%3zd:%2lc/%05d | %p ", pos, (tre_cint_t)next_c, (int)next_c,
+      DPRINT(("%3d:%2lc/%05d | %p ", pos, (tre_cint_t)next_c, (int)next_c,
 	      state));
       {
 	int i;
@@ -441,9 +432,12 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
 	     turn off REG_NOSUB temporarily. */
 	  tre_fill_pmatch(bt + 1, pmatch, tnfa->cflags & ~REG_NOSUB,
 			  tnfa, tags, pos);
-	  so = pmatch[bt].rm_so;
-	  eo = pmatch[bt].rm_eo;
+	  /* tre_fill_pmatch() populated both offsets from int tags. */
+	  so = (int)pmatch[bt].rm_so;
+	  eo = (int)pmatch[bt].rm_eo;
 	  bt_len = eo - so;
+	  if (bt_len > TRE_MAX_STRING - pos)
+	    goto backtrack;
 
 #ifdef TRE_DEBUG
 	  {
@@ -518,11 +512,11 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
 		 input does not advance (end of string). */
 	      DPRINT(("	 back reference matched\n"));
 	      {
-		ssize_t end = pos + bt_len;
+		int end = pos + bt_len;
 		while (pos < end && pos_add_next > 0)
 		  GET_NEXT_WCHAR();
 	      }
-	      DPRINT(("	 pos now %zd\n", pos));
+	      DPRINT(("	 pos now %d\n", pos));
 	    }
 	  else
 	    {

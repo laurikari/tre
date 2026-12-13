@@ -189,9 +189,66 @@ extras(void)
     }
 }
 
+#ifndef USE_SYSTEM_REGEX
+/* Supply a single character of the requested width. */
+static int
+get_char(tre_char_t *c, unsigned int *pos_add, void *context)
+{
+  unsigned int *width = context;
+
+  *pos_add = *width;
+  *width = 0;
+  *c = *pos_add ? 'x' : '\0';
+  return *pos_add == 0;
+}
+
+static void
+offset_limits(void)
+{
+  unsigned int width;
+  tre_str_source source = { get_char, NULL, NULL, &width };
+  regmatch_t pm;
+  regex_t preg;
+  int error;
+
+  /* The last representable offset is valid.  A character that would
+     take us past it must not contribute to a match. */
+  error = regcomp(&preg, "x*", REG_EXTENDED);
+  check(error == REG_OK);
+  if (error == REG_OK)
+    {
+      width = TRE_MAX_STRING;
+      check(tre_reguexec(&preg, &source, 1, &pm, 0) == REG_OK
+	    && pm.rm_so == 0 && pm.rm_eo == TRE_MAX_STRING);
+      width = TRE_MAX_STRING + 1U;
+      check(tre_reguexec(&preg, &source, 1, &pm, 0) == REG_OK
+	    && pm.rm_so == 0 && pm.rm_eo == 0);
+      regfree(&preg);
+    }
+
+  /* Negating the full character range leaves no character to match. */
+#ifdef TRE_WCHAR
+  const wchar_t pattern[] = { '[', '^', 0, '-', TRE_CHAR_MAX, ']' };
+  error = tre_regwncomp(&preg, pattern, elementsof(pattern), REG_EXTENDED);
+#else
+  const char pattern[] = "[^\0-\xff]";
+  error = tre_regncomp(&preg, pattern, sizeof(pattern) - 1, REG_EXTENDED);
+#endif
+  check(error == REG_OK);
+  if (error == REG_OK)
+    {
+      check(regexec(&preg, "x", 1, &pm, 0) == REG_NOMATCH);
+      regfree(&preg);
+    }
+}
+#endif
+
 int
 main(void)
 {
+#ifndef USE_SYSTEM_REGEX
+  offset_limits();
+#endif
   limits();
   extras();
   done();
