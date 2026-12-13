@@ -247,7 +247,7 @@ tre_add_tags(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *tree,
 		  {
 		    int i;
 		    DPRINT(("Literal %d-%d\n",
-			    (int)lit->code_min, (int)lit->code_max));
+			    lit->code_min, lit->code_max));
 		    if (regset[0] >= 0)
 		      {
 			/* Regset is not empty, so add a tag before the
@@ -659,8 +659,8 @@ tre_copy_ast(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *ast,
 	      {
 		tre_literal_t *lit = node->obj;
 		int pos = lit->position;
-		long min = lit->code_min;
-		long max = lit->code_max;
+		int min = lit->code_min;
+		int max = lit->code_max;
 		if (!IS_SPECIAL(lit) || IS_BACKREF(lit))
 		  {
 		    /* XXX - e.g. [ab] has only one position but two
@@ -1018,7 +1018,7 @@ tre_set_empty(tre_mem_t mem)
 }
 
 static tre_pos_and_tags_t *
-tre_set_one(tre_mem_t mem, int position, long code_min, long code_max,
+tre_set_one(tre_mem_t mem, int position, int code_min, int code_max,
 	    tre_ctype_t class, tre_ctype_t *neg_classes, int backref)
 {
   tre_pos_and_tags_t *new_set;

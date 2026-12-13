@@ -53,8 +53,8 @@ typedef struct {
    tags, matching parameter settings, and all expressions that match one
    character. */
 typedef struct {
-  long code_min;
-  long code_max;
+  int code_min;
+  int code_max;
   int position;
   union {
     tre_ctype_t class;
