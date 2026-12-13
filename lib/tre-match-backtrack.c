@@ -75,6 +75,8 @@ char *alloca ();
 typedef struct {
   int pos;
   int pos_add_next;
+  int str_user_end;
+  int str_mbs_end;
   const char *str_byte;
 #ifdef TRE_WCHAR
   const wchar_t *str_wide;
@@ -165,6 +167,8 @@ typedef struct tre_backtrack_struct {
 	stack = stack->next;						      \
       stack->item.pos = (_pos);						      \
       stack->item.pos_add_next = pos_add_next;				      \
+      stack->item.str_user_end = str_user_end;                               \
+      stack->item.str_mbs_end = str_mbs_end;                                 \
       stack->item.str_byte = (_str_byte);				      \
       BT_STACK_WIDE_IN(_str_wide);					      \
       stack->item.state = (_state);					      \
@@ -185,6 +189,8 @@ typedef struct tre_backtrack_struct {
       pos_add_next = stack->item.pos_add_next;				      \
       if (type == STR_USER)                                                   \
         str_source->rewind(pos + pos_add_next, str_source->context);          \
+      str_user_end = stack->item.str_user_end;                               \
+      str_mbs_end = stack->item.str_mbs_end;                                 \
       str_byte = stack->item.str_byte;					      \
       BT_STACK_WIDE_OUT;						      \
       state = stack->item.state;					      \
@@ -219,6 +225,7 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
   int reg_noteol = eflags & REG_NOTEOL;
   int reg_newline = tnfa->cflags & REG_NEWLINE;
   int str_user_end = 0;
+  int str_mbs_end = 0;
 
   /* These are used to remember the necessary values of the above
      variables to return to the position where the current search
@@ -534,7 +541,8 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
 		  if (str_user_end)
 		    goto backtrack;
 		}
-	      else if (next_c == L'\0' || pos >= TRE_MAX_STRING)
+	      else if (next_c == L'\0' || str_mbs_end
+		       || pos >= TRE_MAX_STRING)
 		goto backtrack;
 	    }
 	  else

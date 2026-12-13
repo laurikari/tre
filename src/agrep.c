@@ -429,6 +429,13 @@ tre_agrep_handle_file(const char *filename)
 
 	      /* Adjust record boundaries so we print the delimiter
 		 before or after the record. */
+	      if ((delim_after ? next_delim_len : delim_len)
+		  > INT_MAX - record_len)
+		{
+		  fprintf(stderr, "%s: %s\n", program_name,
+			  _("Record too long"));
+		  exit(2);
+		}
 	      if (delim_after)
 		{
 		  record_len += next_delim_len;

@@ -149,6 +149,24 @@ limits(void)
 	notok();
       }
 
+#ifndef USE_SYSTEM_REGEX
+      if (shift == MAX_SHIFT && size > TRE_MAX_STRING)
+	{
+	  /* An explicit length above INT_MAX must still find an early match. */
+	  buf[0] = '\0';
+	  buf[1] = 'x';
+	  error = regcomp(&preg, "x", REG_EXTENDED);
+	  check(error == REG_OK);
+	  if (error == REG_OK)
+	    {
+	      check(tre_regnexec(&preg, buf, size, 1, pm, 0) == REG_OK
+		    && pm[0].rm_so == 1 && pm[0].rm_eo == 2);
+	      regfree(&preg);
+	    }
+	  buf[1] = 'a';
+	}
+#endif
+
       /* undo our changes to the buffer */
       buf[0] = buf[size - 1] = buf[size] = 'a';
       fflush(stderr);
@@ -190,6 +208,45 @@ extras(void)
 }
 
 #ifndef USE_SYSTEM_REGEX
+typedef struct {
+  unsigned int widths[3];
+  unsigned int index;
+  int compares;
+} backref_source;
+
+static int
+backref_get_char(tre_char_t *c, unsigned int *pos_add, void *context)
+{
+  backref_source *source = context;
+
+  *c = source->index < 3 ? 'x' : '\0';
+  *pos_add = source->index < 3 ? source->widths[source->index] : 0;
+  source->index++;
+  return *c == '\0';
+}
+
+static void
+backref_rewind(size_t pos, void *context)
+{
+  backref_source *source = context;
+  size_t offset = 0;
+
+  source->index = 0;
+  while (source->index < 3 && offset < pos)
+    offset += source->widths[source->index++];
+}
+
+static int
+backref_compare(size_t pos1, size_t pos2, size_t len, void *context)
+{
+  backref_source *source = context;
+
+  source->compares++;
+  return pos1 != source->widths[0]
+    || pos2 != (size_t)source->widths[0] + source->widths[1]
+    || len != source->widths[1];
+}
+
 /* Supply a single character of the requested width. */
 static int
 get_char(tre_char_t *c, unsigned int *pos_add, void *context)
@@ -223,6 +280,50 @@ offset_limits(void)
       width = TRE_MAX_STRING + 1U;
       check(tre_reguexec(&preg, &source, 1, &pm, 0) == REG_OK
 	    && pm.rm_so == 0 && pm.rm_eo == 0);
+      regfree(&preg);
+    }
+
+  /* The back reference may end at the last representable offset, but
+     must be rejected before comparing when it would pass that offset. */
+  error = regcomp(&preg, "^x(x)\\1", REG_EXTENDED);
+  check(error == REG_OK);
+  if (error == REG_OK)
+    {
+      backref_source state = { { 1, (TRE_MAX_STRING - 1U) / 2U,
+				      (TRE_MAX_STRING - 1U) / 2U }, 0, 0 };
+      tre_str_source backref = { backref_get_char, backref_rewind,
+				 backref_compare, &state };
+
+      check(tre_reguexec(&preg, &backref, 1, &pm, 0) == REG_OK
+	    && pm.rm_so == 0 && pm.rm_eo == TRE_MAX_STRING
+	    && state.compares == 1);
+      state.widths[0] = 2;
+      state.widths[2] = 1;
+      state.index = 0;
+      state.compares = 0;
+      check(tre_reguexec(&preg, &backref, 1, &pm, 0) == REG_NOMATCH
+	    && state.compares == 0);
+      regfree(&preg);
+    }
+
+  /* An exhausted alternative must not hide a saved alternative. */
+  error = regcomp(&preg, "a|x", REG_EXTENDED);
+  check(error == REG_OK);
+  if (error == REG_OK)
+    {
+      backref_source state = { { TRE_MAX_STRING, 1, 0 }, 0, 0 };
+      tre_str_source input = { backref_get_char, backref_rewind,
+			       backref_compare, &state };
+
+      check(tre_reguexec(&preg, &input, 1, &pm,
+			 REG_BACKTRACKING_MATCHER) == REG_OK
+	    && pm.rm_so == 0 && pm.rm_eo == TRE_MAX_STRING);
+      state.widths[0] = 1;
+      state.widths[1] = TRE_MAX_STRING;
+      state.index = 0;
+      check(tre_reguexec(&preg, &input, 1, &pm,
+			 REG_BACKTRACKING_MATCHER) == REG_OK
+	    && pm.rm_so == 0 && pm.rm_eo == 1);
       regfree(&preg);
     }
 

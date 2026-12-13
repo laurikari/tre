@@ -218,6 +218,7 @@ tre_tnfa_run_approx(const tre_tnfa_t *tnfa, const void *string, int len,
   int reg_noteol = eflags & REG_NOTEOL;
   int reg_newline = tnfa->cflags & REG_NEWLINE;
   int str_user_end = 0;
+  int str_mbs_end = 0;
 
   int prev_pos;
 
@@ -632,7 +633,8 @@ tre_tnfa_run_approx(const tre_tnfa_t *tnfa, const void *string, int len,
 	      if (str_user_end)
 		break;
 	    }
-	  else if (next_c == L'\0' || pos >= TRE_MAX_STRING)
+	  else if (next_c == L'\0' || str_mbs_end
+		   || pos >= TRE_MAX_STRING)
 	    break;
 	}
       else

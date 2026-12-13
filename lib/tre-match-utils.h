@@ -63,10 +63,11 @@ tre_get_next_user(const tre_str_source *source, int pos, tre_char_t *c,
 	  {								      \
 	    size_t w;							      \
 	    size_t max;							      \
+	    /* Preserve real lookahead for assertions at the offset limit. */    \
 	    if (len >= 0)						      \
-	      max = len - pos;						      \
+	      max = MIN(32, len - pos);						      \
 	    else							      \
-	      max = MIN(32, TRE_MAX_STRING - pos);                            \
+	      max = 32;                                                   \
 	    if (max == 0)						      \
 	      {								      \
 		next_c = L'\0';						      \
@@ -77,6 +78,7 @@ tre_get_next_user(const tre_str_source *source, int pos, tre_char_t *c,
 		w = tre_mbrtowc(&next_c, str_byte, max, &mbstate);	    \
 		if (w == (size_t)-1 || w == (size_t)-2)			      \
 		  return REG_NOMATCH;					      \
+		str_mbs_end = w > (size_t)(TRE_MAX_STRING - pos);             \
 		if (w == 0 && len >= 0)					      \
 		  {							      \
 		    pos_add_next = 1;					      \
