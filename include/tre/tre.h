@@ -66,6 +66,7 @@ typedef int reg_errcode_t;
 #endif
 
 /* Extra tre_regcomp() return error codes. */
+#undef REG_BADMAX
 #define REG_BADMAX REG_BADBR
 
 /* Extra tre_regcomp() flags. */
@@ -79,9 +80,11 @@ typedef int reg_errcode_t;
 #endif
 #define REG_UNGREEDY    (REG_RIGHT_ASSOC << 1)
 
+#undef REG_USEBYTES
 #define REG_USEBYTES    (REG_UNGREEDY << 1)
 
 /* Extra tre_regexec() flags. */
+#undef REG_APPROX_MATCHER
 #define REG_APPROX_MATCHER	 0x1000
 #ifdef REG_BACKTRACKING_MATCHER
 /* We're going to use TRE code, so we need the TRE define (dodge problem in MacOS). */
