@@ -163,7 +163,7 @@ typedef struct tre_backtrack_struct {
 	}								      \
       else								      \
 	stack = stack->next;						      \
-      stack->item.pos = (_pos);						      \
+      stack->item.pos = (int)(_pos);						      \
       stack->item.pos_add_next = pos_add_next;				      \
       stack->item.str_byte = (_str_byte);				      \
       BT_STACK_WIDE_IN(_str_wide);					      \
@@ -331,7 +331,7 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
   if (type == STR_USER)
     str_source->rewind(pos + pos_add_next, str_source->context);
   GET_NEXT_WCHAR();
-  pos_start = pos;
+  pos_start = (int)pos;
   pos_add_next_start = pos_add_next;
   next_c_start = next_c;
   str_byte_start = str_byte;
@@ -368,14 +368,14 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
 	    int *tmp = trans_i->tags;
 	    if (tmp)
 	      while (*tmp >= 0)
-		stack->item.tags[*tmp++] = pos;
+		stack->item.tags[*tmp++] = (int)pos;
 	  }
 	}
     }
 
   if (next_tags)
     for (; *next_tags >= 0; next_tags++)
-      tags[*next_tags] = pos;
+      tags[*next_tags] = (int)pos;
 
 
   DPRINT(("entering match loop, pos %zd, str_byte %p\n", pos, str_byte));
@@ -403,7 +403,7 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
 	      int i;
 	      /* This match wins the previous match. */
 	      DPRINT(("	 win previous\n"));
-	      match_eo = pos;
+	      match_eo = (int)pos;
 	      if (match_tags)
 		for (i = 0; i < tnfa->num_tags; i++)
 		  match_tags[i] = tags[i];
@@ -440,7 +440,7 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
 	  /* Get the substring we need to match against.  Remember to
 	     turn off REG_NOSUB temporarily. */
 	  tre_fill_pmatch(bt + 1, pmatch, tnfa->cflags & ~REG_NOSUB,
-			  tnfa, tags, pos);
+			  tnfa, tags, (int)pos);
 	  so = pmatch[bt].rm_so;
 	  eo = pmatch[bt].rm_eo;
 	  bt_len = eo - so;
@@ -451,7 +451,7 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
 	    if (len < 0)
 	      slen = bt_len;
 	    else
-	      slen = MIN(bt_len, len - pos);
+	      slen = (int)MIN(bt_len, len - pos);
 
 	    if (type == STR_BYTE)
 	      {
@@ -591,7 +591,7 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
 		  {
 		    int *tmp;
 		    for (tmp = trans_i->tags; tmp && *tmp >= 0; tmp++)
-		      stack->item.tags[*tmp] = pos;
+		      stack->item.tags[*tmp] = (int)pos;
 		  }
 #if 0 /* XXX - it's important not to look at all transitions here to keep
 	 the stack small! */
@@ -609,7 +609,7 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
 	  /* Update the tag values. */
 	  if (next_tags)
 	    while (*next_tags >= 0)
-	      tags[*next_tags++] = pos;
+	      tags[*next_tags++] = (int)pos;
 	}
       else
 	{

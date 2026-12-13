@@ -235,7 +235,7 @@ tre_agrep_get_next_record(int fd, const char *filename)
 	      read_size = buf_size - data_len;
 	    }
 
-	  r = read(fd, buf + data_len, read_size);
+	  r = (int)read(fd, buf + data_len, read_size);
 	  if (r < 0)
 	    {
 	      /* Read error. */
@@ -293,7 +293,7 @@ tre_agrep_get_next_record(int fd, const char *filename)
 	  /* Move the data to start of the buffer and read more
 	     data. */
 	  memmove(buf, next_record, buf + data_len - next_record);
-	  data_len = buf + data_len - next_record;
+	  data_len = (int)(buf + data_len - next_record);
 	  next_record = NULL;
 	  continue;
 	  break;
@@ -698,8 +698,8 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
     {
       char *next_pos = regexp;
       char *new_re, *new_re_end;
-      int n = 0;
-      int len;
+      size_t n = 0;
+      size_t len;
 
       next_pos = regexp;
       while (next_pos)
@@ -751,7 +751,7 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
      assertions to the regexp before compiling. */
   if (word_regexp)
     {
-      int len = strlen(regexp);
+      size_t len = strlen(regexp);
       char *new_re = malloc(len + 7);
       if (new_re == NULL)
 	{

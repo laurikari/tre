@@ -91,7 +91,8 @@ static int woffs[MAXSTRSIZE];
 static int
 mbntowc (wchar_t *buf, const char *str, size_t len, int *off)
 {
-  int n, wlen;
+  size_t n;
+  int wlen;
 #ifdef HAVE_MBSTATE_T
   mbstate_t cst;
   memset(&cst, 0, sizeof(cst));
@@ -114,8 +115,8 @@ mbntowc (wchar_t *buf, const char *str, size_t len, int *off)
   while (len > 0)
     {
       n = tre_mbrtowc(buf ? buf++ : NULL, str, len, &cst);
-      if (n < 0)
-	return n;
+      if (n == (size_t)-1 || n == (size_t)-2)
+	return -1;
       if (n == 0)
 	n = 1;
       str += n;
@@ -239,7 +240,7 @@ wrap_regcomp(regex_t *preg, const CHAR_T *data, size_t len, int cflags)
 }
 
 static int
-execute(const CHAR_T *data, int len, size_t pmatch_len, regmatch_t *pmatch,
+execute(const CHAR_T *data, size_t len, size_t pmatch_len, regmatch_t *pmatch,
 	int eflags)
 {
 #ifdef MALLOC_DEBUGGING
@@ -520,7 +521,7 @@ test_comp(const char *re, int flags, int ret)
   for (use_regncomp_value = 0; use_regncomp_value <= 1; use_regncomp_value++)
     {
       int errcode = 0;
-      int len = re ? strlen(re) : 0;
+      size_t len = re ? strlen(re) : 0;
 
       if (valid_reobj)
         {

@@ -13,7 +13,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 
 #undef MALLOC_DEBUGGING
 #ifdef MALLOC_DEBUGGING
@@ -33,7 +32,6 @@ main(void)
   regex_t preg;
   int status, seed;
 
-  seed = time(NULL);
   seed = 1028358583;
   printf("seed = %d\n", seed);
   srand(seed);
@@ -53,7 +51,7 @@ main(void)
 
       for (i = 0; i < len; i++)
 	{
-	  regex[i] = 1 + (int)(255 * (rand() / (RAND_MAX + 1.0)));
+	  regex[i] = (char)(1 + (int)(255 * (rand() / (RAND_MAX + 1.0))));
 	  n++;
 	}
       regex[i] = L'\0';

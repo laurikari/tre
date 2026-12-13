@@ -127,7 +127,7 @@ hash_table_add(hashTable *tbl, uintptr_t addr, size_t size,
       xmalloc_nins++;
     }
 
-  xmalloc_current += size;
+  xmalloc_current += (unsigned int)size;
   if (xmalloc_current > xmalloc_peak)
     xmalloc_peak = xmalloc_current;
   xmalloc_current_blocks++;
@@ -153,7 +153,7 @@ hash_table_del(hashTable *tbl, uintptr_t addr)
       abort();
     }
 
-  xmalloc_current -= item->size;
+  xmalloc_current -= (unsigned int)item->size;
   xmalloc_current_blocks--;
 
   if (prev != NULL)
