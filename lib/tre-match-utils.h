@@ -10,8 +10,8 @@
 
 #define str_source ((const tre_str_source*)string)
 
-/* A user source can report any unsigned width.  Treat a character
-   that would take the next offset past TRE_MAX_STRING as end of input. */
+/* A user source can report any unsigned width.  Preserve the character
+   for lookahead assertions, but stop before it crosses the offset limit. */
 static inline int
 tre_get_next_user(const tre_str_source *source, int pos, tre_char_t *c,
 		  int *pos_add)
@@ -21,7 +21,6 @@ tre_get_next_user(const tre_str_source *source, int pos, tre_char_t *c,
 
   if (width > (unsigned int)(TRE_MAX_STRING - pos))
     {
-      *c = 0;
       *pos_add = 0;
       return 1;
     }

@@ -247,6 +247,42 @@ backref_compare(size_t pos1, size_t pos2, size_t len, void *context)
     || len != source->widths[1];
 }
 
+typedef struct {
+  unsigned int first, second, index;
+  int have_second;
+} lookahead_source;
+
+static int
+lookahead_get_char(tre_char_t *c, unsigned int *pos_add, void *context)
+{
+  lookahead_source *source = context;
+
+  *c = source->index == 0 ? 'x'
+    : source->index == 1 && source->have_second ? 'y' : '\0';
+  *pos_add = source->index == 0 ? source->first
+    : source->index == 1 && source->have_second ? source->second : 0;
+  source->index++;
+  return *c == '\0';
+}
+
+static void
+lookahead_rewind(size_t pos, void *context)
+{
+  lookahead_source *source = context;
+
+  source->index = pos == 0 ? 0 : pos == source->first ? 1 : 2;
+}
+
+static int
+lookahead_compare(size_t pos1, size_t pos2, size_t len, void *context)
+{
+  (void)pos1;
+  (void)pos2;
+  (void)len;
+  (void)context;
+  return 1;
+}
+
 /* Supply a single character of the requested width. */
 static int
 get_char(tre_char_t *c, unsigned int *pos_add, void *context)
@@ -324,6 +360,33 @@ offset_limits(void)
       check(tre_reguexec(&preg, &input, 1, &pm,
 			 REG_BACKTRACKING_MATCHER) == REG_OK
 	    && pm.rm_so == 0 && pm.rm_eo == 1);
+      regfree(&preg);
+    }
+
+  /* An over-limit lookahead is still a real character for assertions. */
+  error = regcomp(&preg, "^x$", REG_EXTENDED);
+  check(error == REG_OK);
+  if (error == REG_OK)
+    {
+      lookahead_source state = { 1, TRE_MAX_STRING, 0, 1 };
+      tre_str_source input = { lookahead_get_char, lookahead_rewind,
+			       lookahead_compare, &state };
+
+      check(tre_reguexec(&preg, &input, 1, &pm, 0) == REG_NOMATCH);
+      state.index = 0;
+      check(tre_reguexec(&preg, &input, 1, &pm,
+			 REG_BACKTRACKING_MATCHER) == REG_NOMATCH);
+      state.first = TRE_MAX_STRING;
+      state.second = 1;
+      state.index = 0;
+      check(tre_reguexec(&preg, &input, 1, &pm, 0) == REG_NOMATCH);
+      state.index = 0;
+      check(tre_reguexec(&preg, &input, 1, &pm,
+			 REG_BACKTRACKING_MATCHER) == REG_NOMATCH);
+      state.have_second = 0;
+      state.index = 0;
+      check(tre_reguexec(&preg, &input, 1, &pm, 0) == REG_OK
+	    && pm.rm_so == 0 && pm.rm_eo == TRE_MAX_STRING);
       regfree(&preg);
     }
 

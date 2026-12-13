@@ -116,6 +116,29 @@ EOF
   fi
 done
 
+# Exercise a record that requires the read buffer to grow after its
+# preceding delimiter has already been found.
+growth_input=agrep-growth.in
+growth_before=agrep-growth-before.ok
+growth_after=agrep-growth-after.ok
+growth_out=agrep-growth.out
+awk 'BEGIN { printf "X"; for (i = 0; i < 20000; i++) printf "a"; printf "X" }' > "$growth_input"
+awk 'BEGIN { printf "X"; for (i = 0; i < 20000; i++) printf "a" }' > "$growth_before"
+awk 'BEGIN { for (i = 0; i < 20000; i++) printf "a"; printf "X" }' > "$growth_after"
+num_cases=`expr $num_cases + 1`
+num_expanded=`expr $num_expanded + 2`
+num_tests=`expr $num_tests + 1`
+if "$agrep" -d X a "$growth_input" > "$growth_out" &&
+   cmp "$growth_before" "$growth_out" &&
+   "$agrep" -d X -M a "$growth_input" > "$growth_out" &&
+   cmp "$growth_after" "$growth_out"; then
+  num_ok=`expr $num_ok + 1`
+else
+  echo "FAILED: agrep buffer growth"
+  num_fail=`expr $num_fail + 1`
+fi
+rm -f "$growth_input" "$growth_before" "$growth_after" "$growth_out"
+
 echo "Ran $num_cases tests ($num_expanded expanded) from $num_tests suites."
 echo "$num_ok/$num_tests tests OK"
 

@@ -231,6 +231,8 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
      variables to return to the position where the current search
      started from. */
   int next_c_start;
+  int str_user_end_start;
+  int str_mbs_end_start;
   const char *str_byte_start;
   int pos_start = -1;
   int pos_add_next_start = 1;
@@ -332,6 +334,8 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
   pos_start = pos;
   pos_add_next_start = pos_add_next;
   next_c_start = next_c;
+  str_user_end_start = str_user_end;
+  str_mbs_end_start = str_mbs_end;
   str_byte_start = str_byte;
 #ifdef TRE_WCHAR
   str_wide_start = str_wide;
@@ -635,7 +639,8 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
 	      /* Check for end of string. */
 	      if (len < 0)
 		{
-		  if (next_c_start == L'\0' || pos_start >= TRE_MAX_STRING)
+		  if (next_c_start == L'\0' || str_user_end_start
+		      || str_mbs_end_start || pos_start >= TRE_MAX_STRING)
 		    {
 		      DPRINT(("end of string.\n"));
 		      break;

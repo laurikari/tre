@@ -171,6 +171,7 @@ static regex_t delim;	  /* Compiled record delimiter pattern. */
 static char *buf;	   /* Buffer for scanning text. */
 static size_t buf_size;	   /* Current size of the buffer. */
 static size_t data_len;	   /* Amount of data in the buffer. */
+static size_t retained_delim_len; /* Delimiter retained across a refill. */
 static char *record;	   /* Start of current record. */
 static char *next_record;  /* Start of next record. */
 static int record_len;	   /* Length of current record. */
@@ -257,6 +258,14 @@ tre_agrep_get_next_record(int fd, const char *filename)
 	  if (r == 0)
 	    {
 	      /* End of file.  Return the last record. */
+	      if (retained_delim_len != 0)
+		{
+		  /* Discard the retained prefix for the final record. */
+		  memmove(buf, buf + retained_delim_len,
+			  data_len - retained_delim_len);
+		  data_len -= retained_delim_len;
+		  retained_delim_len = 0;
+		}
 	      record = buf;
 	      record_len = (int)data_len;
 	      at_eof = 1;
@@ -267,7 +276,7 @@ tre_agrep_get_next_record(int fd, const char *filename)
 	      return 0;
 	    }
 	  data_len += r;
-	  next_record = buf;
+	  next_record = buf + retained_delim_len;
 	}
 
       /* Find the next record delimiter. */
@@ -296,10 +305,11 @@ tre_agrep_get_next_record(int fd, const char *filename)
 	      continue;
 	    }
 
-	  /* Move the data to start of the buffer and read more
-	     data. */
-	  memmove(buf, next_record, buf + data_len - next_record);
-	  data_len = buf + data_len - next_record;
+	  /* Retain the preceding delimiter for delimiter-before output. */
+	  retained_delim_len = delim_after ? 0 : (size_t)next_delim_len;
+	  memmove(buf, next_record - retained_delim_len,
+		  buf + data_len - (next_record - retained_delim_len));
+	  data_len = buf + data_len - (next_record - retained_delim_len);
 	  next_record = NULL;
 	  continue;
 	  break;
@@ -339,6 +349,9 @@ tre_agrep_handle_file(const char *filename)
   /* Reset read buffer state. */
   next_record = NULL;
   data_len = 0;
+  retained_delim_len = 0;
+  delim_len = 0;
+  next_delim_len = 0;
 
   if (!filename || strcmp(filename, "-") == 0)
     {
