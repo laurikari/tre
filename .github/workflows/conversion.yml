@@ -1,0 +1,46 @@
+name: Conversion warnings
+
+on: [ push, pull_request, workflow_dispatch ]
+
+permissions:
+  contents: read
+
+jobs:
+  conversion:
+    name: Conversion warnings (${{ matrix.cc }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [ gcc, clang ]
+    env:
+      CC: ${{ matrix.cc }}
+    steps:
+    - name: Prepare
+      run: |
+        sudo sed -i -e '/en_US/s/^# *//' /etc/locale.gen
+        sudo sed -i -e '/ja_JP/s/^# *//' /etc/locale.gen
+        sudo locale-gen
+        sudo update-locale LANG=en_US.UTF-8
+        sudo apt-get update
+        sudo apt-get install -y autoconf automake autopoint gettext libtool "$CC"
+    - name: Check out
+      uses: actions/checkout@v7
+    - name: Configure
+      run: |
+        ./utils/autogen.sh
+        ./configure
+    - name: Build and run tests
+      # Keep -Werror out of configure's feature checks.
+      env:
+        CFLAGS: -O2 -g -Wconversion -Wno-sign-conversion -Werror
+      run: |
+        make -j2 CFLAGS="$CFLAGS"
+        make -C tests CFLAGS="$CFLAGS" bench
+        make -j2 CFLAGS="$CFLAGS" check
+    - name: Upload logs
+      if: ${{ failure() }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: tre-conversion-${{ matrix.cc }}-logs
+        path: ./**/*.log
