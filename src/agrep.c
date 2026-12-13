@@ -169,8 +169,8 @@ static regex_t delim;	  /* Compiled record delimiter pattern. */
 
 #define INITIAL_BUF_SIZE 10240	/* Initial size of the buffer. */
 static char *buf;	   /* Buffer for scanning text. */
-static int buf_size;	   /* Current size of the buffer. */
-static int data_len;	   /* Amount of data in the buffer. */
+static size_t buf_size;	   /* Current size of the buffer. */
+static size_t data_len;	   /* Amount of data in the buffer. */
 static char *record;	   /* Start of current record. */
 static char *next_record;  /* Start of next record. */
 static int record_len;	   /* Length of current record. */
@@ -216,16 +216,22 @@ tre_agrep_get_next_record(int fd, const char *filename)
 
       if (next_record == NULL)
 	{
-	  int r;
-	  int read_size = buf_size - data_len;
+	  ssize_t r;
+	  size_t read_size = buf_size - data_len;
 
-	  if (read_size <= 0)
+	  if (read_size == 0)
 	    {
 	      /* The buffer is full and no record delimiter found yet,
 		 we need to grow the buffer.  We double the size to
 		 avoid rescanning the data too many times when the
 		 records are very large. */
-	      buf_size *= 2;
+	      /* Match offsets and printf precisions must fit in an int. */
+	      if (buf_size == INT_MAX)
+		{
+		  fprintf(stderr, "%s: %s\n", program_name, _("Record too long"));
+		  exit(2);
+		}
+	      buf_size = MIN(buf_size * 2, INT_MAX);
 	      buf = realloc(buf, buf_size);
 	      if (buf == NULL)
 		{
@@ -252,7 +258,7 @@ tre_agrep_get_next_record(int fd, const char *filename)
 	    {
 	      /* End of file.  Return the last record. */
 	      record = buf;
-	      record_len = data_len;
+	      record_len = (int)data_len;
 	      at_eof = 1;
 	      /* The empty string after a trailing delimiter is not considered
 		 to be a record. */
@@ -275,10 +281,10 @@ tre_agrep_get_next_record(int fd, const char *filename)
 	  /* Record delimiter found, now we know how long the current
 	     record is. */
 	  record = next_record;
-	  record_len = pmatch[0].rm_so;
+	  record_len = (int)pmatch[0].rm_so;
 	  delim_len = next_delim_len;
 
-	  next_delim_len = pmatch[0].rm_eo - pmatch[0].rm_so;
+	  next_delim_len = (int)(pmatch[0].rm_eo - pmatch[0].rm_so);
 	  next_record = next_record + pmatch[0].rm_eo;
 	  return 0;
 	  break;
@@ -698,8 +704,8 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
     {
       char *next_pos = regexp;
       char *new_re, *new_re_end;
-      int n = 0;
-      int len;
+      size_t n = 0;
+      size_t len;
 
       next_pos = regexp;
       while (next_pos)
@@ -751,7 +757,7 @@ Copyright (c) 2001-2009 Ville Laurikari <vl@iki.fi>.\n"));
      assertions to the regexp before compiling. */
   if (word_regexp)
     {
-      int len = strlen(regexp);
+      size_t len = strlen(regexp);
       char *new_re = malloc(len + 7);
       if (new_re == NULL)
 	{
