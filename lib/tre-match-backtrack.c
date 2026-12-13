@@ -526,6 +526,8 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
 		int end = pos + bt_len;
 		while (pos < end && pos_add_next > 0)
 		  GET_NEXT_WCHAR();
+		if (pos != end)
+		  goto backtrack;
 	      }
 	      DPRINT(("	 pos now %d\n", pos));
 	    }

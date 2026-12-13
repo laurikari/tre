@@ -316,6 +316,14 @@ offset_limits(void)
       width = TRE_MAX_STRING + 1U;
       check(tre_reguexec(&preg, &source, 1, &pm, 0) == REG_OK
 	    && pm.rm_so == 0 && pm.rm_eo == 0);
+#ifdef TRE_APPROX
+      width = TRE_MAX_STRING;
+      check(tre_reguexec(&preg, &source, 1, &pm, REG_APPROX_MATCHER)
+	    == REG_OK && pm.rm_so == 0 && pm.rm_eo == TRE_MAX_STRING);
+      width = TRE_MAX_STRING + 1U;
+      check(tre_reguexec(&preg, &source, 1, &pm, REG_APPROX_MATCHER)
+	    == REG_OK && pm.rm_so == 0 && pm.rm_eo == 0);
+#endif
       regfree(&preg);
     }
 
@@ -339,6 +347,13 @@ offset_limits(void)
       state.compares = 0;
       check(tre_reguexec(&preg, &backref, 1, &pm, 0) == REG_NOMATCH
 	    && state.compares == 0);
+      state.widths[0] = 1;
+      state.widths[1] = 1;
+      state.widths[2] = TRE_MAX_STRING;
+      state.index = 0;
+      state.compares = 0;
+      check(tre_reguexec(&preg, &backref, 1, &pm, 0) == REG_NOMATCH
+	    && state.compares == 1);
       regfree(&preg);
     }
 
