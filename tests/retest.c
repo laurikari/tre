@@ -1402,6 +1402,27 @@ main(int argc, char **argv)
   test_comp(".*", REG_NEWLINE, 0);
   test_exec("ab\ncd", 0, REG_OK, 0, 2, END);
 
+  /* REG_NEWLINE causes a non-matching list not to match newlines. */
+  test_comp("x[^a]*", 0, 0);
+  test_exec("xb\nc", 0, REG_OK, 0, 4, END);
+  test_comp("x[^a]*", REG_NEWLINE, 0);
+  test_exec("xb\nc", 0, REG_OK, 0, 2, END);
+  test_comp("[^a]", 0, 0);
+  test_exec("\n", 0, REG_OK, 0, 1, END);
+  test_comp("[^a]", REG_NEWLINE, 0);
+  test_exec("\n", 0, REG_NOMATCH);
+  test_exec("b", 0, REG_OK, 0, 1, END);
+  test_comp("[^a\n]", REG_NEWLINE, 0);
+  test_exec("\n", 0, REG_NOMATCH);
+  test_exec("a\nb", 0, REG_OK, 2, 3, END);
+  test_comp("x[^a-z]*", REG_NEWLINE, 0);
+  test_exec("x1\n2", 0, REG_OK, 0, 2, END);
+  test_comp("x[^[:alpha:]]*", REG_EXTENDED | REG_NEWLINE, 0);
+  test_exec("x1\n2", 0, REG_OK, 0, 2, END);
+  test_comp("x[^A]*", REG_ICASE | REG_NEWLINE, 0);
+  test_exec("xb\nc", 0, REG_OK, 0, 2, END);
+  test_exec("Xba", 0, REG_OK, 0, 2, END);
+
   /*
    * Tests for nonstandard syntax extensions.
    */

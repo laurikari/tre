@@ -472,6 +472,22 @@ tre_parse_bracket(tre_parse_ctx_t *ctx, tre_ast_node_t **result)
   if (status != REG_OK)
     goto parse_bracket_done;
 
+  /* With REG_NEWLINE, a non-matching list does not match a newline.  Add
+     one to the list unless an item already covers it. */
+  if (negate && ctx->cflags & REG_NEWLINE)
+    {
+      for (j = 0; j < i; j++)
+	{
+	  tre_literal_t *l = items[j]->obj;
+	  if (l->code_min <= L'\n' && L'\n' <= l->code_max)
+	    break;
+	}
+      if (j == i)
+	status = tre_new_item(ctx->mem, L'\n', L'\n', &i, &max_i, &items);
+      if (status != REG_OK)
+	goto parse_bracket_done;
+    }
+
   /* Sort the array if we need to negate it. */
   if (negate)
     qsort(items, (unsigned)i, sizeof(*items), tre_compare_items);
