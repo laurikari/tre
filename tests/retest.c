@@ -1142,6 +1142,15 @@ main(int argc, char **argv)
   test_exec("xb", 0, REG_NOMATCH);
   test_exec("xc", 0, REG_NOMATCH);
   test_exec("xd", 0, REG_OK, 0, 2, END);
+  test_comp("[^a-cb-f]", 0, 0);
+  test_exec("c", 0, REG_NOMATCH);
+  test_exec("d", 0, REG_NOMATCH);
+  test_exec("f", 0, REG_NOMATCH);
+  test_exec("g", 0, REG_OK, 0, 1, END);
+  test_comp("[^a-cb-fh]", 0, 0);
+  test_exec("f", 0, REG_NOMATCH);
+  test_exec("g", 0, REG_OK, 0, 1, END);
+  test_exec("h", 0, REG_NOMATCH);
 
   test_comp("[()+?*\\]+", REG_EXTENDED, 0);
   test_exec("x\\*?+()x", 0, REG_OK, 1, 7, END);
